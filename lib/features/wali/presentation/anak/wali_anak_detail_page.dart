@@ -67,7 +67,7 @@ class _DetailBody extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               CircleAvatar(
-                radius: 32,
+                radius: 28,
                 child: Text(
                   (siswa?.nama ?? '?').trim().isEmpty
                       ? '?'

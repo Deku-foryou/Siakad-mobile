@@ -81,7 +81,7 @@ class _DashboardBody extends ConsumerWidget {
           child: Row(
             children: [
               CircleAvatar(
-                radius: 30,
+                radius: 20,
                 child: Text(Formatters.initials(data.name)),
               ),
               const SizedBox(width: AppSpacing.md),
@@ -185,7 +185,7 @@ class _DashboardBody extends ConsumerWidget {
               child: _MiniStat(
                 label: 'Berakhir',
                 value: '${data.ringkasan.jumlahBerakhir}',
-                color: const Color(0xFF6B7280),
+                color: AppColors.textSecondary,
               ),
             ),
           ],

@@ -43,7 +43,7 @@ class WaliProfilPage extends ConsumerWidget {
                   child: Column(
                     children: [
                       CircleAvatar(
-                        radius: 36,
+                        radius: 28,
                         child: Text(
                           Formatters.initials(data.name),
                           style: textTheme.titleLarge,
