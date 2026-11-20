@@ -86,7 +86,7 @@ class _DashboardBody extends ConsumerWidget {
           child: Row(
             children: [
               CircleAvatar(
-                radius: 30,
+                radius: 20,
                 child: Text(Formatters.initials(data.nama)),
               ),
               const SizedBox(width: AppSpacing.md),
