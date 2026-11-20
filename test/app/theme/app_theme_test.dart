@@ -13,17 +13,19 @@ void main() {
       expect(theme.useMaterial3, isTrue);
     });
 
-    test('brightness light & skema dari seed teal', () {
+    test('brightness light & palet utama teal baru (spec)', () {
       expect(theme.colorScheme.brightness, Brightness.light);
-      expect(
-        theme.colorScheme.primary,
-        isNot(AppTheme.dark.colorScheme.primary),
-      );
+      expect(theme.colorScheme.primary, AppColors.primary);
+      expect(theme.colorScheme.onPrimary, Colors.white);
+      expect(theme.colorScheme.surface, AppColors.surface);
+      expect(theme.colorScheme.onSurface, AppColors.textMain);
     });
 
-    test('surface/background diisi scheme (bukan hitam/putih keras)', () {
-      expect(theme.scaffoldBackgroundColor, theme.colorScheme.surface);
-      expect(theme.appBarTheme.backgroundColor, theme.colorScheme.surface);
+    test('surface & background diisi scheme (putih bersih)', () {
+      expect(theme.colorScheme.surface, AppColors.surface);
+      expect(theme.colorScheme.onSurface, AppColors.textMain);
+      expect(theme.scaffoldBackgroundColor, AppColors.background);
+      expect(theme.appBarTheme.backgroundColor, AppColors.surface);
     });
 
     test('filled/outlined button tinggi minimal 48 (target sentuh)', () {
@@ -63,11 +65,19 @@ void main() {
   });
 
   group('AppColors', () {
-    test('semantic colors terdefinisi & konsisten light/dark (hex sama)', () {
-      expect(AppColors.success, const Color(0xFF15803D));
-      expect(AppColors.warning, const Color(0xFFB45309));
-      expect(AppColors.error, const Color(0xFFB91C1C));
-      expect(AppColors.info, const Color(0xFF1D4ED8));
+    test('semantic colors terdefinisi (palet baru — spec)', () {
+      expect(AppColors.primary, const Color(0xFF008F7A));
+      expect(AppColors.primaryDark, const Color(0xFF007566));
+      expect(AppColors.primaryLight, const Color(0xFFE6F5F2));
+      expect(AppColors.background, const Color(0xFFFAFBFC));
+      expect(AppColors.surface, const Color(0xFFFFFFFF));
+      expect(AppColors.textMain, const Color(0xFF1F2937));
+      expect(AppColors.textSecondary, const Color(0xFF6B7280));
+      expect(AppColors.border, const Color(0xFFE5E7EB));
+      expect(AppColors.success, const Color(0xFF16A34A));
+      expect(AppColors.warning, const Color(0xFFD97706));
+      expect(AppColors.error, const Color(0xFFDC2626));
+      expect(AppColors.info, const Color(0xFF0284C7));
     });
   });
 

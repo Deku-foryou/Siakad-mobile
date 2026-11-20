@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_spacing.dart';
 import '../errors/api_exception.dart';
 
 /// AsyncValueView — merender loading / error / data dari AsyncValue
@@ -34,13 +35,13 @@ class AsyncValueView<T> extends StatelessWidget {
     return value.when(
       loading: () => Center(
         child: Padding(
-          padding: const EdgeInsets.all(32),
+          padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const CircularProgressIndicator(),
+              const CircularProgressIndicator(color: AppColors.primary),
               if (loadingMessage != null) ...[
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.xs),
                 Text(loadingMessage!, textAlign: TextAlign.center),
               ],
             ],
@@ -204,23 +205,23 @@ class StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final badgeColor = color ?? scheme.secondaryContainer;
+    final badgeColor = color ?? AppColors.border;
     final onColor =
         ThemeData.estimateBrightnessForColor(badgeColor) == Brightness.dark
         ? Colors.white
         : Colors.black87;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      height: 24,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
         color: badgeColor,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(AppSpacing.radius),
       ),
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
+          fontSize: 11,
+          fontWeight: FontWeight.w500,
           color: onColor,
         ),
       ),
@@ -369,12 +370,12 @@ class MenuCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                padding: const EdgeInsets.all(10),
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: scheme.secondaryContainer,
                   borderRadius: BorderRadius.circular(12),

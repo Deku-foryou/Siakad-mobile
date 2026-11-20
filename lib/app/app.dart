@@ -21,9 +21,11 @@ class SiakadApp extends ConsumerWidget {
     return MaterialApp.router(
       title: AppConstants.appName,
       debugShowCheckedModeBanner: false,
+      // Light default — Light menjadi default sesuai buku panduan desain
+      // SIAKAD Mobile (2026); Dark tetap tersedia sebagai fallback teknis.
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.system,
+      themeMode: ThemeMode.light,
       routerConfig: router,
     );
   }

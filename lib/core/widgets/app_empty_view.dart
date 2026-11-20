@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../app/theme/app_colors.dart';
+
 /// Tampilan empty state standar.
 class AppEmptyView extends StatelessWidget {
   const AppEmptyView({
@@ -23,7 +25,7 @@ class AppEmptyView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 56, color: scheme.outline),
+            Icon(icon, size: 48, color: AppColors.textMuted),
             const SizedBox(height: 16),
             Text(
               title,
@@ -33,7 +35,9 @@ class AppEmptyView extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               message,
-              style: textTheme.bodyMedium,
+              style: textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
               textAlign: TextAlign.center,
             ),
           ],
