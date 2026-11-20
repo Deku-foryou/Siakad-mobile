@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/widgets/app_error_view.dart';
 import '../../../../core/widgets/app_loading.dart';
+import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../application/auth_controller.dart';
 import '../../application/auth_state.dart';
@@ -50,8 +51,8 @@ class _Brand extends StatelessWidget {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(Icons.school_rounded, size: 72, color: scheme.primary),
-        const SizedBox(height: 16),
+        Icon(Icons.school_rounded, size: 56, color: scheme.primary),
+        const SizedBox(height: AppSpacing.md),
         Text(
           AppConstants.appName,
           style: Theme.of(context).textTheme.headlineSmall,

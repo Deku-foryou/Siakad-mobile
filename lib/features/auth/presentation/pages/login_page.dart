@@ -56,19 +56,19 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               vertical: AppSpacing.xl,
             ),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
+              constraints: const BoxConstraints(maxWidth: 520),
               child: Form(
                 key: _formKey,
                 autovalidateMode: AutovalidateMode.onUserInteraction,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(Icons.school_rounded, size: 64, color: scheme.primary),
+                    Icon(Icons.school_rounded, size: 56, color: scheme.primary),
                     const SizedBox(height: AppSpacing.sm),
                     Text(
                       AppConstants.appName,
                       textAlign: TextAlign.center,
-                      style: textTheme.headlineMedium,
+                      style: textTheme.headlineSmall,
                     ),
                     Text(
                       AppConstants.appTagline,
@@ -77,7 +77,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.xl),
+                    const SizedBox(height: AppSpacing.lg),
                     if (auth.notice != null) ...[
                       _Banner(
                         message: auth.notice!,
@@ -157,9 +157,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       onPressed: auth.isSubmitting ? null : _submit,
                       child: auth.isSubmitting
                           ? const SizedBox(
-                              height: 22,
-                              width: 22,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
                             )
                           : const Text('Masuk'),
                     ),
@@ -214,13 +217,16 @@ class _Banner extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppSpacing.radius),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: Text(message, style: TextStyle(color: onColor)),
+            child: Text(
+              message,
+              style: TextStyle(color: onColor, fontSize: 13),
+            ),
           ),
           if (onDismiss != null)
             IconButton(

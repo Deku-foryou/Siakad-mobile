@@ -59,7 +59,7 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
+              constraints: const BoxConstraints(maxWidth: 520),
               child: Form(
                 key: _formKey,
                 child: Column(
@@ -92,7 +92,9 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
                         padding: const EdgeInsets.all(AppSpacing.sm),
                         decoration: BoxDecoration(
                           color: scheme.errorContainer,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(
+                            AppSpacing.radius,
+                          ),
                         ),
                         child: Text(
                           _withFieldErrors(
@@ -200,9 +202,12 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
                       onPressed: auth.isSubmitting ? null : _submit,
                       child: auth.isSubmitting
                           ? const SizedBox(
-                              height: 22,
-                              width: 22,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
                             )
                           : const Text('Simpan Password Baru'),
                     ),
