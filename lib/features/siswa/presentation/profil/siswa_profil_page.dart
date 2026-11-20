@@ -43,7 +43,7 @@ class SiswaProfilPage extends ConsumerWidget {
                   child: Column(
                     children: [
                       CircleAvatar(
-                        radius: 36,
+                        radius: 28,
                         child: Text(
                           Formatters.initials(data.nama),
                           style: textTheme.titleLarge,

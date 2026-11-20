@@ -14,7 +14,7 @@ class SiswaAkademikPage extends StatelessWidget {
       appBar: AppBar(title: const Text('Akademik')),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.md),
+          padding: const EdgeInsets.all(AppSpacing.lg),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
