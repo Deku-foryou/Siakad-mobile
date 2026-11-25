@@ -18,6 +18,7 @@ class AppRoutes {
       '/siswa/rapor/:semesterId/:kelasId'; // kompatibilitas lama
   static const String siswaPengumuman = '/siswa/pengumuman';
   static const String siswaPengumumanDetail = '/siswa/pengumuman/:id';
+  static const String siswaNotifikasi = '/siswa/notifikasi';
   static const String siswaNotifikasiDetail = '/siswa/notifikasi/:id';
   static const String siswaTagihanDetail = '/siswa/tagihan/:id';
   static const String siswaPembayaranDetail = '/siswa/pembayaran/:id';

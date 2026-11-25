@@ -68,7 +68,12 @@ void main() {
   ) async {
     await pumpGuruApp(tester);
 
-    await tester.tap(find.byTooltip('Notifikasi'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byTooltip('Notifikasi'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Notifikasi'), findsWidgets);

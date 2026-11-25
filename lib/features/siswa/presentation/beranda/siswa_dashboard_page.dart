@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_widgets.dart';
@@ -35,7 +36,6 @@ class SiswaDashboardPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final beranda = ref.watch(berandaProvider);
     final ringkasan = ref.watch(ringkasanProvider);
-    final unread = ref.watch(unreadCountProvider);
 
     return RefreshIndicator(
       onRefresh: () => _refresh(ref),
@@ -48,11 +48,8 @@ class SiswaDashboardPage extends ConsumerWidget {
               onRetry: () => ref.invalidate(berandaProvider),
               data: (_) => const SizedBox.shrink(),
             ),
-            data: (data) => _DashboardBody(
-              data: data,
-              ringkasanValue: ringkasan,
-              unreadCount: unread.value ?? 0,
-            ),
+            data: (data) =>
+                _DashboardBody(data: data, ringkasanValue: ringkasan),
           ),
         ),
       ),
@@ -61,100 +58,31 @@ class SiswaDashboardPage extends ConsumerWidget {
 }
 
 class _DashboardBody extends ConsumerWidget {
-  const _DashboardBody({
-    required this.data,
-    required this.ringkasanValue,
-    required this.unreadCount,
-  });
+  const _DashboardBody({required this.data, required this.ringkasanValue});
 
   final BerandaSiswa data;
   final AsyncValue<RingkasanKeuangan> ringkasanValue;
-  final int unreadCount;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
     final siswa = data;
 
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      // Padding bawah ekstra agar konten terakhir tidak menempel/tertutup
+      // bottom navigation saat di-scroll sampai ujung.
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.xl,
+      ),
       children: [
-        // ------------------------------------------------ Identitas
-        InfoCard(
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 20,
-                child: Text(Formatters.initials(siswa.nama)),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(siswa.nama ?? 'Siswa', style: textTheme.titleMedium),
-                    const SizedBox(height: 2),
-                    Text(
-                      [
-                        if (siswa.nis != null) 'NIS ${siswa.nis}',
-                        if (siswa.status != null) siswa.status!,
-                      ].join(' · '),
-                      style: textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                    if (siswa.kelas.isNotEmpty)
-                      Wrap(
-                        spacing: 6,
-                        children: siswa.kelas
-                            .map(
-                              (k) => Chip(
-                                label: Text(
-                                  k.tingkat != null
-                                      ? '${k.nama} (Tingkat ${k.tingkat})'
-                                      : k.nama,
-                                ),
-                                visualDensity: VisualDensity.compact,
-                              ),
-                            )
-                            .toList(),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
+        // ------------------------------------------------ Hero (emerald)
+        _HeroCard(siswa: siswa),
         const SizedBox(height: AppSpacing.md),
 
-        // ------------------------------------------------ Konteks TA/semester
-        if (siswa.konteks.tahunAjaranNama != null ||
-            siswa.konteks.semesterNama != null)
-          InfoCard(
-            child: Row(
-              children: [
-                Icon(Icons.event_note_rounded, color: scheme.primary),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    [
-                      if (siswa.konteks.tahunAjaranNama != null)
-                        'Tahun Ajaran ${siswa.konteks.tahunAjaranNama}',
-                      if (siswa.konteks.semesterNama != null)
-                        'Semester ${siswa.konteks.semesterNama}',
-                    ].join(' · '),
-                    style: textTheme.bodyMedium,
-                  ),
-                ),
-                if (siswa.konteks.valid)
-                  StatusBadge(
-                    label: 'Aktif',
-                    color: StatusBadge.forStatus('hadir'),
-                  ),
-              ],
-            ),
-          ),
+        // ------------------------------------------------ Konteks TA/semester (di hero)
         // Peringatan konteks (jika ada dari backend)
         ...siswa.konteks.peringatan.map(
           (p) => Padding(
@@ -170,6 +98,12 @@ class _DashboardBody extends ConsumerWidget {
             ),
           ),
         ),
+        const SizedBox(height: AppSpacing.md),
+
+        // ------------------------------------------------ Fitur Utama (grid)
+        const SectionHeader(title: 'Fitur Utama'),
+        const SizedBox(height: AppSpacing.sm),
+        _FiturUtamaGrid(),
         const SizedBox(height: AppSpacing.md),
 
         // ------------------------------------------------ Ringkasan keuangan
@@ -200,46 +134,6 @@ class _DashboardBody extends ConsumerWidget {
           )
         else
           ...data.jadwalHariIni.map((j) => _JadwalTile(item: j)),
-        const SizedBox(height: AppSpacing.md),
-
-        // ------------------------------------------------ Aksi cepat
-        const SectionHeader(title: 'Akses Cepat'),
-        Wrap(
-          spacing: AppSpacing.xs,
-          runSpacing: AppSpacing.xs,
-          children: [
-            _QuickAction(
-              icon: Icons.calendar_month_rounded,
-              label: 'Jadwal',
-              onTap: () => context.push('/siswa/jadwal'),
-            ),
-            _QuickAction(
-              icon: Icons.fact_check_outlined,
-              label: 'Absensi',
-              onTap: () => context.push('/siswa/absensi'),
-            ),
-            _QuickAction(
-              icon: Icons.grade_rounded,
-              label: 'Nilai',
-              onTap: () => context.push('/siswa/nilai'),
-            ),
-            _QuickAction(
-              icon: Icons.description_rounded,
-              label: 'Rapor',
-              onTap: () => context.push('/siswa/rapor'),
-            ),
-            _QuickAction(
-              icon: Icons.campaign_rounded,
-              label: 'Pengumuman',
-              onTap: () => context.push('/siswa/pengumuman'),
-            ),
-            _QuickAction(
-              icon: Icons.notifications_rounded,
-              label: 'Notifikasi${unreadCount > 0 ? ' ($unreadCount)' : ''}',
-              onTap: () => ref.read(siswaTabIndexProvider.notifier).set(3),
-            ),
-          ],
-        ),
         const SizedBox(height: AppSpacing.lg),
       ],
     );
@@ -272,6 +166,7 @@ class _JadwalTile extends StatelessWidget {
               ),
           ],
         ),
+        onTap: () => context.push('/siswa/jadwal'),
         title: Text(item.mapelNama),
         subtitle: Text(
           [
@@ -279,11 +174,226 @@ class _JadwalTile extends StatelessWidget {
             if (item.guruNama != null) item.guruNama!,
           ].join(' · '),
         ),
-        trailing: item.kelasId != null ? null : null,
+        trailing: const Icon(Icons.chevron_right_rounded, size: 20),
       ),
     );
   }
 }
+
+/// Hero emerald utama (badan identitas + status + kelas), melengkung radius
+/// yang kuat dan fokus, sesuai arsitektur desain utama.
+class _HeroCard extends StatelessWidget {
+  const _HeroCard({required this.siswa});
+
+  final BerandaSiswa siswa;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    // TA/semester sudah ditampilkan pada baris khusus di bawah nama, jadi
+    // tidak diulang di sini.
+    final info = [
+      if (siswa.nis != null) 'NIS ${siswa.nis}',
+      if (siswa.status != null) siswa.status!,
+    ].join(' · ');
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.lg,
+      ),
+      decoration: BoxDecoration(
+        color: scheme.primary,
+        borderRadius: BorderRadius.circular(AppSpacing.radius),
+        border: Border.all(color: scheme.primary, width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Selamat Datang',
+            style: textTheme.labelLarge?.copyWith(color: scheme.onPrimary),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            siswa.nama ?? 'Siswa',
+            style: textTheme.titleLarge?.copyWith(
+              color: scheme.onPrimary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            [
+              if (siswa.konteks.tahunAjaranNama != null)
+                siswa.konteks.tahunAjaranNama!,
+              if (siswa.konteks.semesterNama != null)
+                'Semester ${siswa.konteks.semesterNama}',
+            ].join(' · '),
+            style: textTheme.titleSmall?.copyWith(
+              color: scheme.onPrimary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          if (info.isNotEmpty)
+            Text(
+              info,
+              style: textTheme.bodySmall?.copyWith(color: scheme.onPrimary),
+            ),
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 28,
+                child: Text(
+                  Formatters.initials(siswa.nama),
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Text(
+                  siswa.kelas.map((k) => k.nama).join(', '),
+                  style: textTheme.titleSmall?.copyWith(
+                    color: scheme.onPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              if (siswa.konteks.valid)
+                StatusBadge(label: 'Aktif', color: AppColors.primaryAccent),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Grid 2 kolom; tinggi kartu mengikuti lebar kolom (proporsi mendekati
+/// persegi), bukan tinggi paksa sehingga judul selalu punya ruang.
+class _FiturUtamaGrid extends StatelessWidget {
+  const _FiturUtamaGrid();
+
+  @override
+  Widget build(BuildContext context) {
+    final items = _fiturList(context);
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.zero,
+      itemCount: items.length,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        crossAxisSpacing: AppSpacing.sm,
+        mainAxisSpacing: AppSpacing.sm,
+        childAspectRatio: 1.05,
+      ),
+      itemBuilder: (context, i) => _FiturCard(item: items[i]),
+    );
+  }
+}
+
+class _FiturCard extends StatelessWidget {
+  const _FiturCard({required this.item});
+
+  final _FiturSiswaItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Material(
+      color: scheme.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppSpacing.radius),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      child: InkWell(
+        onTap: item.onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.sm),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryLight,
+                  borderRadius: BorderRadius.circular(AppSpacing.radius),
+                ),
+                child: Icon(item.icon, size: 26, color: scheme.primary),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                item.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textMain,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FiturSiswaItem {
+  const _FiturSiswaItem({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+}
+
+List<_FiturSiswaItem> _fiturList(BuildContext context) => [
+  _FiturSiswaItem(
+    icon: Icons.calendar_month_rounded,
+    title: 'Jadwal',
+    onTap: () => context.push('/siswa/jadwal'),
+  ),
+  _FiturSiswaItem(
+    icon: Icons.fact_check_outlined,
+    title: 'Absensi',
+    onTap: () => context.push('/siswa/absensi'),
+  ),
+  _FiturSiswaItem(
+    icon: Icons.grade_rounded,
+    title: 'Nilai',
+    onTap: () => context.push('/siswa/nilai'),
+  ),
+  _FiturSiswaItem(
+    icon: Icons.description_rounded,
+    title: 'Rapor',
+    onTap: () => context.push('/siswa/rapor'),
+  ),
+  _FiturSiswaItem(
+    icon: Icons.campaign_rounded,
+    title: 'Pengumuman',
+    onTap: () => context.push('/siswa/pengumuman'),
+  ),
+  _FiturSiswaItem(
+    icon: Icons.notifications_rounded,
+    title: 'Notifikasi',
+    onTap: () => context.push('/siswa/notifikasi'),
+  ),
+];
 
 class _FinanceCard extends ConsumerWidget {
   const _FinanceCard({
@@ -388,28 +498,6 @@ class _MiniStat extends StatelessWidget {
         ),
         Text(value, style: textTheme.titleMedium),
       ],
-    );
-  }
-}
-
-class _QuickAction extends StatelessWidget {
-  const _QuickAction({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return ActionChip(
-      avatar: Icon(icon, size: 18, color: scheme.primary),
-      label: Text(label),
-      onPressed: onTap,
     );
   }
 }

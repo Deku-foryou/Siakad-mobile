@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../../core/utils/formatters.dart';
@@ -9,7 +10,7 @@ import '../../application/guru_providers.dart';
 import '../../application/guru_tab_index.dart';
 import '../../data/models/guru.dart';
 
-/// Beranda guru â€” data dari `GET /guru/beranda`.
+/// Beranda guru — data dari `GET /guru/beranda`.
 class GuruDashboardPage extends ConsumerWidget {
   const GuruDashboardPage({super.key});
 
@@ -66,6 +67,123 @@ class GuruDashboardPage extends ConsumerWidget {
   }
 }
 
+/// Hero emerald (utama) guru — tugas harian sekaligus ringkasan.
+class _HeroCard extends StatelessWidget {
+  const _HeroCard({required this.data});
+
+  final GuruBeranda data;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.lg,
+      ),
+      decoration: BoxDecoration(
+        color: scheme.primary,
+        borderRadius: BorderRadius.circular(AppSpacing.radius),
+        border: Border.all(color: scheme.primary, width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Selamat Datang',
+            style: textTheme.labelLarge?.copyWith(color: scheme.onPrimary),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            data.nama,
+            style: textTheme.titleLarge?.copyWith(
+              color: scheme.onPrimary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          if (data.nip != null)
+            Text(
+              'NIP ${data.nip} · ${data.kodeGuru ?? ''}'.trim(),
+              style: textTheme.bodySmall?.copyWith(color: scheme.onPrimary),
+            ),
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 24,
+                child: Icon(
+                  Icons.how_to_vote_rounded,
+                  size: 16,
+                  color: scheme.onPrimary,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: Text(
+                  'Ringkasan Hari Ini',
+                  style: textTheme.titleSmall?.copyWith(
+                    color: scheme.onPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              if (data.status != null)
+                StatusBadge(
+                  label: data.status!.toUpperCase(),
+                  color: AppColors.primaryAccent,
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Header branding sekolah (teks universitas + tagline, mint subtil).
+class _SchoolHeader extends StatelessWidget {
+  const _SchoolHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Row(
+      children: [
+        Image.asset(
+          'public/ubhi.webp',
+          width: 40,
+          height: 40,
+          fit: BoxFit.contain,
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Universitas Bhinneka PGRI',
+                style: textTheme.titleSmall?.copyWith(
+                  color: scheme.onSurface,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                'Sistem Informasi Akademik',
+                style: textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _DashboardBody extends ConsumerWidget {
   const _DashboardBody({required this.data, required this.unreadCount});
 
@@ -81,13 +199,26 @@ class _DashboardBody extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.md),
       children: [
+        // ------------------------------------------- Header branding
+        _SchoolHeader(),
+        const SizedBox(height: AppSpacing.md),
+        // ------------------------------------------- Hero (emerald)
+        _HeroCard(data: data),
+        const SizedBox(height: AppSpacing.md),
+
         // ------------------------------------------- Identitas
         InfoCard(
           child: Row(
             children: [
               CircleAvatar(
-                radius: 20,
-                child: Text(Formatters.initials(data.nama)),
+                radius: 28,
+                child: Text(
+                  Formatters.initials(data.nama),
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
@@ -302,7 +433,7 @@ class _DashboardBody extends ConsumerWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.sm),
+          padding: const EdgeInsets.all(AppSpacing.md),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -350,7 +481,7 @@ class _KelasChip extends StatelessWidget {
             if (kelas.jumlahSiswa != null) '${kelas.jumlahSiswa} siswa',
             if (kelas.mapel.isNotEmpty)
               kelas.mapel.map((m) => m.nama).join(', '),
-          ].join(' Â· '),
+          ].join(' · '),
         ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,

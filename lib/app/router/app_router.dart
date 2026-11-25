@@ -36,6 +36,7 @@ import '../../features/siswa/presentation/keuangan/siswa_tagihan_detail_page.dar
 import '../../features/siswa/presentation/pengumuman/siswa_pengumuman_detail_page.dart';
 import '../../features/siswa/presentation/pengumuman/siswa_pengumuman_page.dart';
 import '../../features/siswa/presentation/notifikasi/siswa_notifikasi_detail_page.dart';
+import '../../features/siswa/presentation/notifikasi/siswa_notifikasi_page.dart';
 import '../../features/siswa/presentation/siswa_shell.dart';
 import '../../features/wali/presentation/akademik/wali_absensi_page.dart';
 import '../../features/wali/presentation/akademik/wali_jadwal_page.dart';
@@ -198,6 +199,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           if (id == null) return const _InvalidParameterPage();
           return SiswaPengumumanDetailPage(id: id);
         },
+      ),
+      GoRoute(
+        path: AppRoutes.siswaNotifikasi,
+        name: 'siswa-notifikasi',
+        builder: (context, state) => const SiswaNotifikasiPage(),
       ),
       GoRoute(
         path: AppRoutes.siswaNotifikasiDetail,

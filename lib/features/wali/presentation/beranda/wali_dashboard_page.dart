@@ -61,6 +61,144 @@ class WaliDashboardPage extends ConsumerWidget {
   }
 }
 
+/// Hero emerald (utama) wali — identitas + anak terpilih.
+/// Header branding sekolah (teks universitas + tagline, mint subtil).
+class _SchoolHeader extends StatelessWidget {
+  const _SchoolHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Row(
+      children: [
+        Image.asset(
+          'public/ubhi.webp',
+          width: 40,
+          height: 40,
+          fit: BoxFit.contain,
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Universitas Bhinneka PGRI',
+                style: textTheme.titleSmall?.copyWith(
+                  color: scheme.onSurface,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                'Sistem Informasi Akademik',
+                style: textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _HeroCard extends StatelessWidget {
+  const _HeroCard({required this.data, required this.selectedId});
+
+  final BerandaWali data;
+  final int? selectedId;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final anakTerpilih = data.anak.where((a) => a.id == selectedId).firstOrNull;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.lg,
+      ),
+      decoration: BoxDecoration(
+        color: scheme.primary,
+        borderRadius: BorderRadius.circular(AppSpacing.radius),
+        border: Border.all(color: scheme.primary, width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Selamat Datang',
+            style: textTheme.labelLarge?.copyWith(color: scheme.onPrimary),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            data.name.isEmpty ? 'Wali Murid' : data.name,
+            style: textTheme.titleLarge?.copyWith(
+              color: scheme.onPrimary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 24,
+                child: Icon(
+                  Icons.family_restroom_rounded,
+                  size: 16,
+                  color: scheme.onPrimary,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Anak Terhubung: ${data.anak.length}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.titleSmall?.copyWith(
+                        color: scheme.onPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      '@${data.akunUsername}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: scheme.onPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xxs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              StatusBadge(label: 'Wali Murid', color: AppColors.primaryAccent),
+              if (anakTerpilih != null)
+                Text(
+                  '${anakTerpilih.nama ?? ''}${anakTerpilih.kelas != null ? ' — ${anakTerpilih.kelas}' : ''}'
+                      .trim(),
+                  style: textTheme.bodySmall?.copyWith(color: scheme.onPrimary),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _DashboardBody extends ConsumerWidget {
   const _DashboardBody({required this.data, required this.unreadCount});
 
@@ -76,41 +214,13 @@ class _DashboardBody extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.md),
       children: [
-        // ------------------------------------------------ Identitas
-        InfoCard(
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 20,
-                child: Text(Formatters.initials(data.name)),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      data.name.isEmpty ? 'Wali Murid' : data.name,
-                      style: textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '@${data.akunUsername}',
-                      style: textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    StatusBadge(
-                      label: 'Wali Murid',
-                      color: scheme.secondaryContainer,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
+        // ------------------------------------------------ Header branding
+        _SchoolHeader(),
+        const SizedBox(height: AppSpacing.md),
+        // ------------------------------------------------ Hero (emerald)
+        _HeroCard(data: data, selectedId: selectedId),
+        const SizedBox(height: AppSpacing.md),
+
         const SizedBox(height: AppSpacing.md),
 
         // ------------------------------------------------ Konteks TA/semester
@@ -264,49 +374,54 @@ class _DashboardBody extends ConsumerWidget {
           ),
         const SizedBox(height: AppSpacing.md),
 
-        // ------------------------------------------------ Akses cepat
+        // ------------------------------------------------ Akses cepat (cards)
         const SectionHeader(title: 'Akses Cepat'),
-        Wrap(
-          spacing: AppSpacing.xs,
-          runSpacing: AppSpacing.xs,
-          children: [
-            _QuickAction(
-              icon: Icons.calendar_month_rounded,
-              label: 'Jadwal',
-              enabled: selectedId != null,
-              onTap: () => context.push('/wali/anak/$selectedId/jadwal'),
+        Card(
+          margin: const EdgeInsets.only(top: AppSpacing.sm),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AppSpacing.radius),
+            child: Column(
+              children: [
+                _QuickAction(
+                  icon: Icons.calendar_month_rounded,
+                  label: 'Jadwal',
+                  enabled: selectedId != null,
+                  onTap: () => context.push('/wali/anak/$selectedId/jadwal'),
+                ),
+                _QuickAction(
+                  icon: Icons.fact_check_outlined,
+                  label: 'Absensi',
+                  enabled: selectedId != null,
+                  onTap: () => context.push('/wali/anak/$selectedId/absensi'),
+                ),
+                _QuickAction(
+                  icon: Icons.grade_rounded,
+                  label: 'Nilai',
+                  enabled: selectedId != null,
+                  onTap: () => context.push('/wali/anak/$selectedId/nilai'),
+                ),
+                _QuickAction(
+                  icon: Icons.description_rounded,
+                  label: 'Rapor',
+                  enabled: selectedId != null,
+                  onTap: () => context.push('/wali/anak/$selectedId/rapor'),
+                ),
+                _QuickAction(
+                  icon: Icons.account_balance_wallet_rounded,
+                  label: 'Keuangan',
+                  enabled: selectedId != null,
+                  onTap: () => ref.read(waliTabIndexProvider.notifier).set(2),
+                ),
+                _QuickAction(
+                  icon: Icons.notifications_rounded,
+                  label:
+                      'Notifikasi${unreadCount > 0 ? ' ($unreadCount)' : ''}',
+                  enabled: true,
+                  onTap: () => ref.read(waliTabIndexProvider.notifier).set(3),
+                ),
+              ],
             ),
-            _QuickAction(
-              icon: Icons.fact_check_outlined,
-              label: 'Absensi',
-              enabled: selectedId != null,
-              onTap: () => context.push('/wali/anak/$selectedId/absensi'),
-            ),
-            _QuickAction(
-              icon: Icons.grade_rounded,
-              label: 'Nilai',
-              enabled: selectedId != null,
-              onTap: () => context.push('/wali/anak/$selectedId/nilai'),
-            ),
-            _QuickAction(
-              icon: Icons.description_rounded,
-              label: 'Rapor',
-              enabled: selectedId != null,
-              onTap: () => context.push('/wali/anak/$selectedId/rapor'),
-            ),
-            _QuickAction(
-              icon: Icons.account_balance_wallet_rounded,
-              label: 'Keuangan',
-              enabled: selectedId != null,
-              onTap: () => ref.read(waliTabIndexProvider.notifier).set(2),
-            ),
-            _QuickAction(
-              icon: Icons.notifications_rounded,
-              label: 'Notifikasi${unreadCount > 0 ? ' ($unreadCount)' : ''}',
-              enabled: true,
-              onTap: () => ref.read(waliTabIndexProvider.notifier).set(3),
-            ),
-          ],
+          ),
         ),
         const SizedBox(height: AppSpacing.lg),
       ],
@@ -534,14 +649,17 @@ class _QuickAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return ActionChip(
-      avatar: Icon(
+    return ListTile(
+      dense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+      leading: Icon(
         icon,
         size: 18,
         color: enabled ? scheme.primary : scheme.outline,
       ),
-      label: Text(label),
-      onPressed: enabled ? onTap : null,
+      title: Text(label),
+      trailing: enabled ? const Icon(Icons.chevron_right_rounded) : null,
+      onTap: enabled ? onTap : null,
     );
   }
 }

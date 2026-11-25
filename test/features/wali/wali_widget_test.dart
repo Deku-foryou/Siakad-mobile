@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:siakad_mobile/app/app.dart';
@@ -51,6 +52,12 @@ void main() {
     expect(find.text('Ringkasan Relasi'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Anak Terhubung'), 300);
     expect(find.text('Anak Terhubung'), findsOneWidget);
+    // Kartu anak berada tepat di bawah header seksi; gulir bertahap agar
+    // tidak melewati viewport.
+    for (var i = 0; i < 10 && find.text('Andi Anak').evaluate().isEmpty; i++) {
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -100));
+      await tester.pumpAndSettle();
+    }
     expect(find.text('Andi Anak'), findsWidgets);
   });
 

@@ -66,15 +66,15 @@ void main() {
 
   group('AppColors', () {
     test('semantic colors terdefinisi (palet baru — spec)', () {
-      expect(AppColors.primary, const Color(0xFF008F7A));
-      expect(AppColors.primaryDark, const Color(0xFF007566));
-      expect(AppColors.primaryLight, const Color(0xFFE6F5F2));
-      expect(AppColors.background, const Color(0xFFFAFBFC));
+      expect(AppColors.primary, const Color(0xFF00474A));
+      expect(AppColors.primaryDark, const Color(0xFF002B2E));
+      expect(AppColors.primaryLight, const Color(0xFFD6F2E9));
+      expect(AppColors.background, const Color(0xFFF4FAF7));
       expect(AppColors.surface, const Color(0xFFFFFFFF));
-      expect(AppColors.textMain, const Color(0xFF1F2937));
+      expect(AppColors.textMain, const Color(0xFF111827));
       expect(AppColors.textSecondary, const Color(0xFF6B7280));
-      expect(AppColors.border, const Color(0xFFE5E7EB));
-      expect(AppColors.success, const Color(0xFF16A34A));
+      expect(AppColors.border, const Color(0xFFD9E7E1));
+      expect(AppColors.success, const Color(0xFF05C976));
       expect(AppColors.warning, const Color(0xFFD97706));
       expect(AppColors.error, const Color(0xFFDC2626));
       expect(AppColors.info, const Color(0xFF0284C7));

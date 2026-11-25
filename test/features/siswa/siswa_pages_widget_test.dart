@@ -301,7 +301,19 @@ void main() {
 
     expect(find.text('Siswa Uji'), findsWidgets);
     expect(find.textContaining('X-IPA-1'), findsWidgets);
+    // Grid fitur membuat section jadwal berada di bawah viewport uji (600dp):
+    // gulir sampai terlihat, assertion tetap sama.
+    await tester.scrollUntilVisible(
+      find.text('Jadwal Hari Ini'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Jadwal Hari Ini'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Matematika'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Matematika'), findsOneWidget);
     expect(find.text('Selasa'), findsWidgets);
   });
@@ -338,12 +350,15 @@ void main() {
       },
     );
 
-    await tester.scrollUntilVisible(
-      find.text('Notifikasi (2)'),
-      150,
-      scrollable: find.byType(Scrollable).first,
+    // Badge unread kini berada di school header (kanan), bukan chip di body.
+    expect(
+      find.descendant(of: find.byType(Badge), matching: find.text('2')),
+      findsOneWidget,
     );
-    expect(find.text('Notifikasi (2)'), findsOneWidget);
+    // Lonceng harus benar-benar membuka halaman notifikasi.
+    await tester.tap(find.byIcon(Icons.notifications_none_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('Notifikasi'), findsWidgets);
   });
 
   testWidgets('absensi harian menampilkan rekap dan histori', (tester) async {
@@ -436,6 +451,10 @@ void main() {
     await tester.tap(find.byIcon(Icons.account_balance_wallet_outlined));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(
+      find.text('SPP November 2026', skipOffstage: false),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('SPP November 2026'));
     await tester.pumpAndSettle();
 

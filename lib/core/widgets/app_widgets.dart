@@ -189,7 +189,11 @@ class SectionHeader extends StatelessWidget {
               ],
             ),
           ),
-          if (action != null) ?action,
+          if (action != null)
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 140),
+              child: action!,
+            ),
         ],
       ),
     );

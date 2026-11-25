@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../app/theme/app_spacing.dart';
 
 import '../application/siswa_providers.dart';
 import '../application/siswa_tab_index.dart';
 import 'akademik/siswa_akademik_page.dart';
 import 'beranda/siswa_dashboard_page.dart';
 import 'keuangan/siswa_keuangan_page.dart';
-import 'notifikasi/siswa_notifikasi_page.dart';
 import 'profil/siswa_profil_page.dart';
 
-/// Shell utama siswa: bottom navigation dengan 5 kelompok.
+/// Shell utama siswa: school header + bottom navigation icon-only.
 ///
 /// Tab dipertahankan hidup via IndexedStack agar state/scroll tidak hilang.
 /// Sub-halaman dibuka via router (menutupi shell).
@@ -22,51 +24,65 @@ class SiswaShell extends ConsumerWidget {
     final unread = ref.watch(unreadCountProvider).value ?? 0;
 
     return Scaffold(
+      appBar: AppBar(
+        titleSpacing: AppSpacing.md,
+        title: const _SchoolHeader(),
+        actions: [
+          Badge(
+            label: Text(unread > 99 ? '99+' : '$unread'),
+            isLabelVisible: unread > 0,
+            child: IconButton(
+              tooltip: unread > 0
+                  ? 'Notifikasi, $unread belum dibaca'
+                  : 'Notifikasi',
+              icon: const Icon(Icons.notifications_none_rounded),
+              onPressed: () => context.push('/siswa/notifikasi'),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.xs),
+        ],
+      ),
       body: IndexedStack(
         index: index,
         children: const [
           SiswaDashboardPage(),
           SiswaAkademikPage(),
           SiswaKeuanganPage(),
-          SiswaNotifikasiPage(),
           SiswaProfilPage(),
         ],
       ),
       bottomNavigationBar: NavigationBar(
+        height: 68,
+        // Label visual disembunyikan, tetapi `label` tetap ada di widget tree
+        // sehingga semantics/tooltip tiap destinasi tetap terbaca screen reader.
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
         selectedIndex: index,
         onDestinationSelected: (i) =>
             ref.read(siswaTabIndexProvider.notifier).set(i),
-        destinations: [
-          const NavigationDestination(
+        destinations: const [
+          NavigationDestination(
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home_rounded),
             label: 'Beranda',
+            tooltip: 'Beranda',
           ),
-          const NavigationDestination(
+          NavigationDestination(
             icon: Icon(Icons.school_outlined),
             selectedIcon: Icon(Icons.school_rounded),
             label: 'Akademik',
+            tooltip: 'Akademik',
           ),
-          const NavigationDestination(
+          NavigationDestination(
             icon: Icon(Icons.account_balance_wallet_outlined),
             selectedIcon: Icon(Icons.account_balance_wallet_rounded),
             label: 'Keuangan',
+            tooltip: 'Keuangan',
           ),
           NavigationDestination(
-            icon: _BadgeIcon(
-              icon: Icons.notifications_none_rounded,
-              count: unread,
-            ),
-            selectedIcon: _BadgeIcon(
-              icon: Icons.notifications_rounded,
-              count: unread,
-            ),
-            label: 'Notifikasi',
-          ),
-          const NavigationDestination(
             icon: Icon(Icons.person_outline_rounded),
             selectedIcon: Icon(Icons.person_rounded),
             label: 'Profil',
+            tooltip: 'Profil',
           ),
         ],
       ),
@@ -74,15 +90,55 @@ class SiswaShell extends ConsumerWidget {
   }
 }
 
-class _BadgeIcon extends StatelessWidget {
-  const _BadgeIcon({required this.icon, required this.count});
-
-  final IconData icon;
-  final int count;
+/// Header branding sekolah (satu baris, aman sampai lebar 360dp).
+///
+/// Logo berukuran tetap, teks memakai [Expanded] + `maxLines: 1` + ellipsis
+/// agar tidak pernah menabrak tombol notifikasi di sisi kanan.
+class _SchoolHeader extends StatelessWidget {
+  const _SchoolHeader();
 
   @override
   Widget build(BuildContext context) {
-    if (count <= 0) return Icon(icon);
-    return Badge(label: Text(count > 99 ? '99+' : '$count'), child: Icon(icon));
+    final textTheme = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+
+    return Row(
+      children: [
+        Image.asset(
+          'public/ubhi.webp',
+          width: 28,
+          height: 28,
+          fit: BoxFit.contain,
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Universitas Bhinneka PGRI',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  height: 1.15,
+                ),
+              ),
+              Text(
+                'Sistem Informasi Akademik',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.bodySmall?.copyWith(
+                  fontSize: 10.5,
+                  height: 1.2,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }

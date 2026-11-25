@@ -129,8 +129,14 @@ void main() {
 
       expect(find.text('Siswa Uji'), findsWidgets);
       expect(find.textContaining('TA-2026/2027'), findsWidgets);
-      expect(find.text('Matematika'), findsWidgets);
       expect(find.textContaining('NIS001'), findsWidgets);
+      // Jadwal berada di bawah viewport uji (600dp) — gulir dulu.
+      await tester.scrollUntilVisible(
+        find.text('Matematika'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Matematika'), findsWidgets);
     },
   );
 

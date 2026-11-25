@@ -133,9 +133,13 @@ class AppTheme {
           side: BorderSide(color: AppColors.border, width: 1),
         ),
       ),
-      chipTheme: const ChipThemeData(
-        backgroundColor: Color(0xFFF1F5F9),
-        labelStyle: TextStyle(color: Color(0xFF374151)),
+      chipTheme: ChipThemeData(
+        backgroundColor: scheme.surfaceContainerHighest,
+        labelStyle: TextStyle(
+          color: scheme.onSurface,
+          fontWeight: FontWeight.w500,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
       ),
     );
   }

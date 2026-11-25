@@ -47,28 +47,32 @@ class ChildSwitcher extends ConsumerWidget {
         final selectedId = eligible.any((a) => a.siswa?.id == value)
             ? value
             : eligible.first.siswa?.id;
-        return DropdownButtonHideUnderline(
-          child: DropdownButton<int>(
-            value: selectedId,
-            borderRadius: BorderRadius.circular(12),
-            isDense: true,
-            icon: const Icon(Icons.expand_more_rounded),
-            items: [
-              for (final e in eligible)
-                DropdownMenuItem<int>(
-                  value: e.siswa?.id,
-                  child: Text(
-                    [
-                      e.siswa?.nama ?? 'Anak',
-                      if (e.kelas != null) e.kelas!,
-                    ].join(' · '),
-                    overflow: TextOverflow.ellipsis,
+        return ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 180),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<int>(
+              isExpanded: true,
+              value: selectedId,
+              borderRadius: BorderRadius.circular(12),
+              isDense: true,
+              icon: const Icon(Icons.expand_more_rounded),
+              items: [
+                for (final e in eligible)
+                  DropdownMenuItem<int>(
+                    value: e.siswa?.id,
+                    child: Text(
+                      [
+                        e.siswa?.nama ?? 'Anak',
+                        if (e.kelas != null) e.kelas!,
+                      ].join(' · '),
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                ),
-            ],
-            onChanged: (id) {
-              if (id != null) onChanged(id);
-            },
+              ],
+              onChanged: (id) {
+                if (id != null) onChanged(id);
+              },
+            ),
           ),
         );
       },
