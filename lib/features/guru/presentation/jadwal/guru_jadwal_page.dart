@@ -55,7 +55,7 @@ class _GuruJadwalPageState extends ConsumerState<GuruJadwalPage> {
                     icon: const Icon(Icons.event_rounded, size: 18),
                     label: Text(
                       _tanggal == null
-                          ? 'Tanggalâ€¦'
+                          ? 'Tanggal…'
                           : Formatters.tanggalPendek(_tanggal),
                     ),
                   ),
@@ -157,7 +157,7 @@ class _JadwalList extends StatelessWidget {
         'TA ${data.konteks.tahunAjaranNama}',
       if (data.konteks.semesterNama != null)
         'Semester ${data.konteks.semesterNama}',
-    ].join(' Â· ');
+    ].join(' · ');
 
     if (data.jadwal.isEmpty) {
       return ListView(
@@ -186,7 +186,7 @@ class _JadwalList extends StatelessWidget {
                 if (data.tanggal != null)
                   Formatters.tanggalPendek(data.tanggal),
                 if (konteksLine.isNotEmpty) konteksLine,
-              ].join(' Â· '),
+              ].join(' · '),
               style: textTheme.bodySmall?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
@@ -200,7 +200,7 @@ class _JadwalList extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  item.jamKe != null ? 'Jam ${item.jamKe}' : 'â€”',
+                  item.jamKe != null ? 'Jam ${item.jamKe}' : '—',
                   style: textTheme.titleMedium?.copyWith(color: scheme.primary),
                 ),
                 if (item.mulai != null)
@@ -213,12 +213,12 @@ class _JadwalList extends StatelessWidget {
                   ),
               ],
             ),
-            title: Text('${item.mapel.nama} â€” Kelas ${item.kelas.nama}'),
+            title: Text('${item.mapel.nama} — Kelas ${item.kelas.nama}'),
             subtitle: Text(
               [
                 if (item.kelas.tingkat != null) 'Tingkat ${item.kelas.tingkat}',
                 if (item.semesterNama != null) 'Semester ${item.semesterNama}',
-              ].join(' Â· '),
+              ].join(' · '),
             ),
           ),
         );

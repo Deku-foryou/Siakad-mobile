@@ -6,6 +6,7 @@ import 'absensi/guru_absensi_page.dart';
 import 'penilaian/guru_penilaian_page.dart';
 import 'beranda/guru_dashboard_page.dart';
 import 'kelas/guru_kelas_page.dart';
+import 'notifikasi/guru_notifikasi_page.dart';
 import 'profil/guru_profil_page.dart';
 
 /// Shell utama guru: bottom navigation dengan 5 kelompok.
@@ -26,6 +27,7 @@ class GuruShell extends ConsumerWidget {
           GuruKelasPage(),
           GuruAbsensiPage(),
           GuruPenilaianPage(),
+          GuruNotifikasiPage(),
           GuruProfilPage(),
         ],
       ),
@@ -53,6 +55,11 @@ class GuruShell extends ConsumerWidget {
             icon: Icon(Icons.grade_outlined),
             selectedIcon: Icon(Icons.grade_rounded),
             label: 'Penilaian',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.notifications_none_rounded),
+            selectedIcon: Icon(Icons.notifications_rounded),
+            label: 'Notifikasi',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline_rounded),

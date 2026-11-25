@@ -201,7 +201,7 @@ class _NotifikasiTile extends StatelessWidget {
           if (item.jenis != null) item.jenis!,
           if (item.waktuDibuat != null)
             Formatters.dateTimeLokal(item.waktuDibuat),
-        ].join(' Â· '),
+        ].join(' · '),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),

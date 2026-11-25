@@ -8,7 +8,7 @@ import '../../../../core/widgets/app_empty_view.dart';
 import '../../application/siswa_providers.dart';
 import '../../data/models/pengumuman.dart';
 
-/// Daftar pengumuman siswa â€” tab Aktif/Riwayat (`?tab=` backend).
+/// Daftar pengumuman siswa — tab Aktif/Riwayat (`?tab=` backend).
 class SiswaPengumumanPage extends ConsumerStatefulWidget {
   const SiswaPengumumanPage({super.key});
 
@@ -155,7 +155,7 @@ class _PengumumanTile extends StatelessWidget {
             if (item.kategori != null) item.kategori!,
             if (item.waktuTerbit != null)
               Formatters.dateTimeLokal(item.waktuTerbit),
-          ].join(' Â· '),
+          ].join(' · '),
         ),
         trailing: item.dibaca
             ? Icon(Icons.done_all_rounded, color: scheme.primary, size: 20)

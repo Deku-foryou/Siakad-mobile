@@ -163,7 +163,7 @@ class GuruProfil {
   }
 }
 
-/// `GET /guru/beranda` â€” identitas + konteks + kelas + ringkasan + jadwal hari ini.
+/// `GET /guru/beranda` — identitas + konteks + kelas + ringkasan + jadwal hari ini.
 class GuruBeranda {
   const GuruBeranda({
     required this.id,
@@ -294,7 +294,7 @@ class KonteksAkademik {
   }
 }
 
-/// `GuruJadwalResource` â€” item jadwal mengajar.
+/// `GuruJadwalResource` — item jadwal mengajar.
 class JadwalGuruItem {
   const JadwalGuruItem({
     required this.id,
@@ -387,7 +387,7 @@ class JadwalGuruResponse {
   }
 }
 
-/// `PenugasanResource` â€” penugasan mengajar semester aktif.
+/// `PenugasanResource` — penugasan mengajar semester aktif.
 class Penugasan {
   const Penugasan({
     required this.id,

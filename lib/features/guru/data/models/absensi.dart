@@ -1,7 +1,7 @@
 import '../../../../core/utils/json_cast.dart';
 import 'guru.dart';
 
-/// Absensi harian guru â€” `GuruAbsensiHarianResource`.
+/// Absensi harian guru — `GuruAbsensiHarianResource`.
 class GuruAbsensiHarianItem {
   const GuruAbsensiHarianItem({
     this.id,
@@ -39,7 +39,7 @@ class GuruAbsensiHarianItem {
   }
 }
 
-/// Absensi per jam â€” `GuruAbsensiPerjamResource`.
+/// Absensi per jam — `GuruAbsensiPerjamResource`.
 class GuruAbsensiPerjamItem {
   const GuruAbsensiPerjamItem({
     required this.id,
@@ -100,7 +100,7 @@ class GuruAbsensiPerjamItem {
   }
 }
 
-/// Grid absensi harian â€” `GET /guru/kelas/{id}/absensi`.
+/// Grid absensi harian — `GET /guru/kelas/{id}/absensi`.
 class AbsensiHarianGrid {
   const AbsensiHarianGrid({
     required this.tanggal,
@@ -133,7 +133,7 @@ class AbsensiHarianGrid {
   }
 }
 
-/// Grid absensi pertemuan per jam â€” `GET /guru/absensi/perjam/pertemuan/{id}`.
+/// Grid absensi pertemuan per jam — `GET /guru/absensi/perjam/pertemuan/{id}`.
 class AbsensiPerjamGrid {
   const AbsensiPerjamGrid({
     required this.id,
@@ -233,7 +233,7 @@ class GridSiswa {
       );
 }
 
-/// Snapshot pertemuan â€” `pertemuan[]` dari `GET /guru/absensi/perjam/pertemuan`.
+/// Snapshot pertemuan — `pertemuan[]` dari `GET /guru/absensi/perjam/pertemuan`.
 class PertemuanItem {
   const PertemuanItem({
     required this.id,

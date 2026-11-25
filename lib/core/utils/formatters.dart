@@ -4,6 +4,13 @@
 class Formatters {
   const Formatters._();
 
+  /// Separator tunggal aman (literal U+00B7, bukan mojibake).
+  static const String sep = ' · ';
+
+  /// Gabungkan bagian dengan separator standar.
+  static String listJoin(List<String?> parts) =>
+      parts.where((p) => p?.isNotEmpty ?? false).join(sep);
+
   static const List<String> _bulan = [
     'Januari',
     'Februari',

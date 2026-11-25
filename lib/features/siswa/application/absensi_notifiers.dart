@@ -195,7 +195,7 @@ class AbsensiPeriodeNotifier extends _AbsensiNotifier<AbsensiHarianItem> {
   >
   fetch(int page) async {
     if (!hasFilter) {
-      // Belum ada filter periode â€” tunggu user memilih rentang tanggal.
+      // Belum ada filter periode — tunggu user memilih rentang tanggal.
       return (
         items: const <AbsensiHarianItem>[],
         rekap: null,
