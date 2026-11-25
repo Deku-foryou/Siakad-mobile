@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/config/app_config.dart';
+import '../../core/fcm/fcm_device_token_repository.dart';
 import '../../core/network/dio_client.dart';
 import '../../core/storage/secure_key_value_store.dart';
 import '../../core/storage/secure_storage_service.dart';
@@ -31,4 +32,8 @@ final dioProvider = Provider<Dio>(
 
 final authRepositoryProvider = Provider<AuthRepository>(
   (ref) => AuthRepository(ref.watch(dioProvider)),
+);
+
+final fcmDeviceTokenRepositoryProvider = Provider<FcmDeviceTokenRepository>(
+  (ref) => FcmDeviceTokenRepository(ref.watch(dioProvider)),
 );

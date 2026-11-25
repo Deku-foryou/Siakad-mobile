@@ -1,9 +1,13 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/analytics/analytics_service.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/errors/api_exception.dart';
+import '../../../core/fcm/fcm_token_service.dart';
 import '../../../core/storage/secure_storage_service.dart';
 import '../../../shared/providers/core_providers.dart';
 import '../../../core/network/session_expiry.dart';
@@ -27,6 +31,8 @@ class AuthController extends Notifier<AuthState> {
   /// Mencegah restore berjalan paralel (splash bisa memanggil ulang via retry).
   bool _restoreInFlight = false;
 
+  StreamSubscription<String>? _fcmRefreshSubscription;
+
   @override
   AuthState build() {
     _repository = ref.watch(authRepositoryProvider);
@@ -38,6 +44,9 @@ class AuthController extends Notifier<AuthState> {
       (_) => _handleSessionExpired(),
     );
     ref.onDispose(subscription.cancel);
+    ref.onDispose(() {
+      _fcmRefreshSubscription?.cancel();
+    });
     // Mulai pemulihan sesi setelah build selesai.
     Future.microtask(restoreSession);
     return const AuthState.unknown();
@@ -46,6 +55,7 @@ class AuthController extends Notifier<AuthState> {
   /// 401 mid-session (sinyal dari [AuthInterceptor]): tutup sesi bersih.
   void _handleSessionExpired() {
     if (state.status != AuthStatus.authenticated) return;
+    unawaited(_clearSessionAndFcmToken());
     state = const AuthState.unauthenticated(
       notice: 'Sesi Anda telah berakhir. Silakan login kembali.',
     );
@@ -89,10 +99,12 @@ class AuthController extends Notifier<AuthState> {
           tokenExpiresAt: me.tokenExpiresAt,
           deviceName: me.tokenName,
         );
+        await _registerFcmToken();
+        AnalyticsService.loginSuccess(role: me.user.level);
       } on ApiException catch (e) {
         if (e.isUnauthorized || e.isAccountInactive) {
           // Token kedaluwarsa/dicabut atau akun dinonaktifkan — sesi dibersihkan.
-          await _storage.clearSession();
+          await _clearSessionAndFcmToken();
           state = AuthState.unauthenticated(
             notice: e.isAccountInactive
                 ? 'Akun tidak dapat digunakan. Hubungi admin sekolah.'
@@ -138,7 +150,7 @@ class AuthController extends Notifier<AuthState> {
       if (!_isAllowedRole(session.user.level)) {
         // Backend idealnya menolak lebih dulu (403 ROLE_NOT_ALLOWED), tetapi
         // defense-in-depth: jangan pernah membuka dashboard untuk role lain.
-        await _storage.clearSession();
+        await _clearSessionAndFcmToken();
         state = AuthState.unauthenticated(
           errorCode: 'ROLE_NOT_ALLOWED',
           errorMessage: _roleNotAllowedMessage,
@@ -165,6 +177,8 @@ class AuthController extends Notifier<AuthState> {
         tokenExpiresAt: session.expiresAt,
         deviceName: deviceName,
       );
+      await _registerFcmToken();
+      AnalyticsService.loginSuccess(role: session.user.level);
     } on ApiException catch (e) {
       state = state.copyWith(
         isSubmitting: false,
@@ -206,7 +220,8 @@ class AuthController extends Notifier<AuthState> {
     } catch (_) {
       // Abaikan — pembersihan lokal tetap dijalankan.
     }
-    await _storage.clearSession();
+    await _clearSessionAndFcmToken();
+    AnalyticsService.logout();
     state = AuthState.unauthenticated(
       notice: allDevices
           ? 'Seluruh perangkat telah logout. Silakan login kembali.'
@@ -237,14 +252,14 @@ class AuthController extends Notifier<AuthState> {
         newPassword: newPassword,
         confirmation: confirmation,
       );
-      await _storage.clearSession();
+      await _clearSessionAndFcmToken();
       state = const AuthState.unauthenticated(
         notice: 'Password berhasil diubah. Silakan login kembali.',
       );
       return true;
     } on ApiException catch (e) {
       if (e.isUnauthorized || e.isAccountInactive) {
-        await _storage.clearSession();
+        await _clearSessionAndFcmToken();
         state = const AuthState.unauthenticated(
           notice: 'Sesi Anda telah berakhir. Silakan login kembali.',
         );
@@ -278,7 +293,7 @@ class AuthController extends Notifier<AuthState> {
 
   /// Sesi role tidak valid: bersihkan lokal, arahkan ke login, tampilkan error.
   Future<void> _rejectRole() async {
-    await _storage.clearSession();
+    await _clearSessionAndFcmToken();
     state = const AuthState.unauthenticated(
       errorCode: 'ROLE_NOT_ALLOWED',
       errorMessage: _roleNotAllowedMessage,
@@ -298,6 +313,44 @@ class AuthController extends Notifier<AuthState> {
             'Tunggu sebentar lalu coba lagi.';
       default:
         return e.message;
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // FCM Token — daftarkan setelah autentikasi, unregister saat logout.
+  // ------------------------------------------------------------------
+
+  Future<void> _registerFcmToken() async {
+    try {
+      final repo = ref.read(fcmDeviceTokenRepositoryProvider);
+      final registered = await FcmTokenService.register(repo: repo);
+      if (!registered) return;
+      await _fcmRefreshSubscription?.cancel();
+      _fcmRefreshSubscription = await FcmTokenService.onTokenRefresh(
+        repo: repo,
+      );
+    } catch (e) {
+      debugPrint('[FCM] register in auth failed: $e');
+    }
+  }
+
+  /// Semua jalur yang mengakhiri sesi harus mencabut token FCM terlebih
+  /// dahulu agar notifikasi tidak dikirim ke perangkat yang sudah logout.
+  Future<void> _clearSessionAndFcmToken() async {
+    await _unregisterFcmToken();
+    await _storage.clearSession();
+  }
+
+  Future<void> _unregisterFcmToken() async {
+    try {
+      await FcmTokenService.unregister(
+        repo: ref.read(fcmDeviceTokenRepositoryProvider),
+      );
+    } catch (e) {
+      debugPrint('[FCM] unregister in auth failed: $e');
+    } finally {
+      await _fcmRefreshSubscription?.cancel();
+      _fcmRefreshSubscription = null;
     }
   }
 

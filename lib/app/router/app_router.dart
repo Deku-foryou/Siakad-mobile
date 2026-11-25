@@ -1,7 +1,9 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/analytics/analytics_service.dart';
+import '../../core/notifications/fcm_notification_handler.dart';
 import '../../features/auth/application/auth_controller.dart';
 import '../../features/auth/application/auth_state.dart';
 import '../../features/auth/presentation/pages/change_password_page.dart';
@@ -68,13 +70,63 @@ class _AuthRefreshListenable extends ChangeNotifier {
   }
 }
 
+/// Global navigator key — digunakan untuk navigasi dari kontekst luar
+/// (FCM tap notification → detail notifikasi).
+final globalNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+
+/// Route detail notifikasi per role mobile (lihat AppRoutes).
+String? notificationDetailForRole(String? role) {
+  switch (role) {
+    case 'siswa':
+      return AppRoutes.siswaNotifikasiDetail;
+    case 'guru':
+      return AppRoutes.guruNotifikasiDetail;
+    case 'wali':
+      return AppRoutes.waliNotifikasiDetail;
+    default:
+      return null;
+  }
+}
+
+class _AnalyticsNavigatorObserver extends NavigatorObserver {
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    final name = route.settings.name;
+    if (name != null && name.isNotEmpty) {
+      AnalyticsService.pageView(screenName: name);
+    }
+  }
+}
+
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = _AuthRefreshListenable(ref);
   ref.onDispose(refresh.dispose);
 
+  // Tap FCM → navigasi ke detail notifikasi (role-aware via authStateProvider).
+  // Return false bila sesi/router belum siap agar payload bisa dicoba lagi.
+  bool fcmOpen(Map<String, Object> payload) {
+    final id = FcmNotificationHandler.notificationIdOf(payload);
+    if (id == null || id.isEmpty) return false;
+    final role = ref.read(authStateProvider).role;
+    final path = notificationDetailForRole(role);
+    final context = globalNavigatorKey.currentContext;
+    if (path == null || context == null || !context.mounted) return false;
+    context.go(path.replaceAll(':id', id));
+    return true;
+  }
+
+  FcmNotificationHandler.onOpen = fcmOpen;
+  ref.onDispose(() {
+    if (identical(FcmNotificationHandler.onOpen, fcmOpen)) {
+      FcmNotificationHandler.onOpen = null;
+    }
+  });
+
   return GoRouter(
+    navigatorKey: globalNavigatorKey,
     initialLocation: AppRoutes.splash,
     refreshListenable: refresh,
+    observers: [_AnalyticsNavigatorObserver()],
     redirect: (context, state) =>
         resolveRedirect(ref.read(authStateProvider), state.matchedLocation),
     routes: [
