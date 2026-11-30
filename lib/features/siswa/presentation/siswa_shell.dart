@@ -15,13 +15,33 @@ import 'profil/siswa_profil_page.dart';
 ///
 /// Tab dipertahankan hidup via IndexedStack agar state/scroll tidak hilang.
 /// Sub-halaman dibuka via router (menutupi shell).
-class SiswaShell extends ConsumerWidget {
+class SiswaShell extends ConsumerStatefulWidget {
   const SiswaShell({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SiswaShell> createState() => _SiswaShellState();
+}
+
+class _SiswaShellState extends ConsumerState<SiswaShell> {
+  /// Tab yang sudah pernah dibuka. OPTIMIZED (lazy): tab yang belum pernah
+  /// dibuka TIDAK dibangun (tidak memicu request data); setelah dibuka,
+  /// tetap hidup di `IndexedStack` agar state/scroll tidak hilang.
+  final Set<int> _visitedTabs = {0};
+
+  @override
+  Widget build(BuildContext context) {
     final index = ref.watch(siswaTabIndexProvider);
     final unread = ref.watch(unreadCountProvider).value ?? 0;
+
+    // Tandai tab aktif sebagai sudah dikunjungi.
+    _visitedTabs.add(index);
+
+    const tabs = <Widget>[
+      SiswaDashboardPage(),
+      SiswaAkademikPage(),
+      SiswaKeuanganPage(),
+      SiswaProfilPage(),
+    ];
 
     return Scaffold(
       appBar: AppBar(
@@ -44,11 +64,9 @@ class SiswaShell extends ConsumerWidget {
       ),
       body: IndexedStack(
         index: index,
-        children: const [
-          SiswaDashboardPage(),
-          SiswaAkademikPage(),
-          SiswaKeuanganPage(),
-          SiswaProfilPage(),
+        children: [
+          for (var i = 0; i < tabs.length; i++)
+            if (_visitedTabs.contains(i)) tabs[i] else const SizedBox.shrink(),
         ],
       ),
       bottomNavigationBar: NavigationBar(
