@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -275,32 +276,94 @@ class _HeroCard extends StatelessWidget {
   }
 }
 
-/// Grid 2 kolom; tinggi kartu mengikuti lebar kolom (proporsi mendekati
-/// persegi), bukan tinggi paksa sehingga judul selalu punya ruang.
+/// Grid 3 kolom × 2 baris; outer card persegi 1:1 `_FiturCard.cardSize`
+/// (88 logical px), tidak memenuhi seluruh lebar cell, diposisikan di tengah
+/// setiap cell. Cell persegi `card + gap`; jarak horizontal & vertikal
+/// antarkartu tepat `_gap` (12, target 10–12); grid di tengah. Semua kartu
+/// dimensi seragam. Tidak memakai `childAspectRatio`; ukuran card dibatasi
+/// (`_CenteredSquareGridDelegate`, bukan proporsi lebar layar).
 class _FiturUtamaGrid extends StatelessWidget {
   const _FiturUtamaGrid();
+
+  static const int _crossAxisCount = 3;
+  static const double _gap = AppSpacing.sm; // 12, target 10–12.
 
   @override
   Widget build(BuildContext context) {
     final items = _fiturList(context);
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      padding: EdgeInsets.zero,
-      itemCount: items.length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: AppSpacing.sm,
-        mainAxisSpacing: AppSpacing.sm,
-        childAspectRatio: 1.05,
+    // Lebar total grid agar 3 kolom rapi & di tengah; card tidak memenuhi cell.
+    final gridWidth = _crossAxisCount * (_FiturCard.cardSize + _gap) - _gap;
+    return Center(
+      child: SizedBox(
+        width: gridWidth,
+        child: GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          itemCount: items.length,
+          gridDelegate: const _CenteredSquareGridDelegate(
+            crossAxisCount: _crossAxisCount,
+            cardSize: _FiturCard.cardSize,
+            gap: _gap,
+          ),
+          itemBuilder: (context, i) => _FiturCard(item: items[i]),
+        ),
       ),
-      itemBuilder: (context, i) => _FiturCard(item: items[i]),
     );
   }
 }
 
+/// `SliverGridDelegate` persegi 1:1: cell `card + gap`, child `_FiturCard`
+/// memenuhi cell & meng-`Center`-kan kartu `cardSize`, sehingga kartu persegi,
+/// tidak memenuhi cell, di tengah setiap cell, jarak antarkartu tepat `gap`.
+class _CenteredSquareGridDelegate extends SliverGridDelegate {
+  const _CenteredSquareGridDelegate({
+    required this.crossAxisCount,
+    required this.cardSize,
+    required this.gap,
+  });
+
+  final int crossAxisCount;
+  final double cardSize;
+  final double gap;
+
+  @override
+  SliverGridLayout getLayout(SliverConstraints constraints) {
+    final stride = cardSize + gap;
+    return SliverGridRegularTileLayout(
+      crossAxisCount: crossAxisCount,
+      mainAxisStride: stride,
+      crossAxisStride: stride,
+      childMainAxisExtent: stride,
+      childCrossAxisExtent: stride,
+      reverseCrossAxis: axisDirectionIsReversed(constraints.crossAxisDirection),
+    );
+  }
+
+  @override
+  bool shouldRelayout(covariant _CenteredSquareGridDelegate oldDelegate) =>
+      oldDelegate.crossAxisCount != crossAxisCount ||
+      oldDelegate.cardSize != cardSize ||
+      oldDelegate.gap != gap;
+}
+
 class _FiturCard extends StatelessWidget {
   const _FiturCard({required this.item});
+
+  /// Ukuran outer card (logical pixels), persegi 1:1. Target 84–88; awal 88.
+  static const double cardSize = 88;
+
+  /// Container ikon (logical pixels).
+  static const double iconBoxSize = 28;
+
+  /// Ukuran ikon (logical pixels). Target 16–17.
+  static const double iconSize = 16;
+
+  /// Ukuran label nama fitur (logical pixels). Target 11–12.
+  static const double labelFontSize = 12;
+
+  /// Jarak vertikal ikon → label (logical pixels). Target 5–6.
+  static const double iconLabelGap = 6;
 
   final _FiturSiswaItem item;
 
@@ -309,41 +372,58 @@ class _FiturCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
-    return Material(
-      color: scheme.surface,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppSpacing.radius),
-        side: const BorderSide(color: AppColors.border),
-      ),
-      child: InkWell(
-        onTap: item.onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.sm),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
-                  borderRadius: BorderRadius.circular(AppSpacing.radius),
-                ),
-                child: Icon(item.icon, size: 26, color: scheme.primary),
+    // Kartu 88×88 dibatasi & diposisikan di tengah setiap cell (tidak
+    // memenuhi seluruh lebar kolom); seluruh kartu tetap clickable.
+    return Center(
+      child: SizedBox(
+        width: cardSize,
+        height: cardSize,
+        child: Material(
+          color: scheme.surface,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSpacing.radius),
+            side: const BorderSide(color: AppColors.border),
+          ),
+          child: InkWell(
+            onTap: item.onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.xxs),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Container(
+                    width: iconBoxSize,
+                    height: iconBoxSize,
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryLight,
+                      borderRadius: BorderRadius.circular(AppSpacing.radius),
+                    ),
+                    child: Icon(
+                      item.icon,
+                      size: iconSize,
+                      color: scheme.primary,
+                    ),
+                  ),
+                  const SizedBox(height: iconLabelGap),
+                  SizedBox(
+                    width: cardSize - AppSpacing.xxs * 2,
+                    child: Text(
+                      item.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: textTheme.labelLarge?.copyWith(
+                        fontSize: labelFontSize,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textMain,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                item.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textMain,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
