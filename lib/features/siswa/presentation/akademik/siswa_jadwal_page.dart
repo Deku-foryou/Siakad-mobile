@@ -52,20 +52,25 @@ class _SiswaJadwalPageState extends ConsumerState<SiswaJadwalPage> {
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
               child: Row(
                 children: [
-                  OutlinedButton.icon(
-                    onPressed: _pickTanggal,
-                    icon: const Icon(Icons.event_rounded, size: 18),
-                    label: Text(
-                      _tanggal == null
-                          ? 'Tanggal…'
-                          : Formatters.tanggalPendek(_tanggal),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _pickTanggal,
+                      icon: const Icon(Icons.event_rounded, size: 18),
+                      label: Text(
+                        _tanggal == null
+                            ? 'Tanggal…'
+                            : Formatters.tanggalPendek(_tanggal),
+                        softWrap: true,
+                      ),
                     ),
                   ),
                   const SizedBox(width: AppSpacing.xs),
                   if (_tanggal != null)
-                    TextButton(
-                      onPressed: () => setState(() => _tanggal = null),
-                      child: const Text('Hapus tanggal'),
+                    Flexible(
+                      child: TextButton(
+                        onPressed: () => setState(() => _tanggal = null),
+                        child: const Text('Hapus tanggal', softWrap: true),
+                      ),
                     ),
                 ],
               ),
@@ -187,31 +192,115 @@ class _JadwalList extends StatelessWidget {
           );
         }
         final item = data.jadwal[index - 1];
-        return Card(
-          child: ListTile(
-            leading: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  item.jamKe != null ? 'Jam ${item.jamKe}' : '—',
-                  style: textTheme.titleMedium?.copyWith(color: scheme.primary),
-                ),
-                if (item.mulai != null)
+        return _JadwalCard(item: item);
+      },
+    );
+  }
+}
+
+/// Kartu jadwal yang tinggi menyesuaikan konten (tanpa fixed height, tanpa
+/// clipping). Kolom jam `Column mainAxisSize.min` di dalam `SizedBox` lebar
+/// tetap + `Expanded` mata pelajaran/guru, mencegah RenderFlex overflow
+/// vertikal 6px pada `ListTile.leading`, nama panjang, format waktu, jam 1/2
+/// digit, text scaling besar, layar sempit.
+class _JadwalCard extends StatelessWidget {
+  const _JadwalCard({required this.item});
+
+  final JadwalItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Kolom informasi jam pelajaran: min height, tidak fixed height.
+            SizedBox(
+              width: 72,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
                   Text(
-                    '${item.mulai}\n${item.selesai ?? ''}',
+                    item.jamKe != null ? 'Jam ${item.jamKe}' : '—',
                     textAlign: TextAlign.center,
+                    softWrap: true,
+                    style: textTheme.titleMedium?.copyWith(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (item.mulai != null) ...[
+                    const SizedBox(height: AppSpacing.xxs),
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Text(
+                          item.mulai!,
+                          textAlign: TextAlign.center,
+                          softWrap: true,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        if (item.selesai != null)
+                          Text(
+                            item.selesai!,
+                            textAlign: TextAlign.center,
+                            softWrap: true,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            // Mata pelajaran + guru: Expanded + wrapping, tidak terpotong.
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.mapelNama,
+                    softWrap: true,
+                    style: textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    item.guruNama ?? '-',
+                    softWrap: true,
                     style: textTheme.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
-              ],
+                ],
+              ),
             ),
-            title: Text(item.mapelNama),
-            subtitle: Text(item.guruNama ?? '-'),
-            trailing: const Icon(Icons.chevron_right_rounded),
-          ),
-        );
-      },
+            const SizedBox(width: AppSpacing.xs),
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Icon(
+                Icons.chevron_right_rounded,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
