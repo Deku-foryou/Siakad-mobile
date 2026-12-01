@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/widgets/app_bottom_navigation.dart';
 import '../application/wali_providers.dart';
 import '../application/wali_tab_index.dart';
 import 'anak/wali_anak_page.dart';
@@ -9,7 +10,7 @@ import 'keuangan/wali_keuangan_page.dart';
 import 'notifikasi/wali_notifikasi_page.dart';
 import 'profil/wali_profil_page.dart';
 
-/// Shell utama wali: bottom navigation 5 kelompok
+/// Shell utama wali: floating bottom navigation 5 kelompok
 /// (Beranda · Anak · Keuangan · Notifikasi · Profil).
 ///
 /// Tab dipertahankan hidup via IndexedStack. Sub-halaman anak (jadwal,
@@ -34,7 +35,7 @@ class WaliShell extends ConsumerWidget {
           WaliProfilPage(),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: AppBottomNavigation(
         selectedIndex: index,
         onDestinationSelected: (i) =>
             ref.read(waliTabIndexProvider.notifier).set(i),
@@ -43,16 +44,19 @@ class WaliShell extends ConsumerWidget {
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home_rounded),
             label: 'Beranda',
+            tooltip: 'Beranda',
           ),
           const NavigationDestination(
             icon: Icon(Icons.family_restroom_outlined),
             selectedIcon: Icon(Icons.family_restroom_rounded),
             label: 'Anak',
+            tooltip: 'Anak',
           ),
           const NavigationDestination(
             icon: Icon(Icons.account_balance_wallet_outlined),
             selectedIcon: Icon(Icons.account_balance_wallet_rounded),
             label: 'Keuangan',
+            tooltip: 'Keuangan',
           ),
           NavigationDestination(
             icon: _BadgeIcon(
@@ -64,11 +68,13 @@ class WaliShell extends ConsumerWidget {
               count: unread,
             ),
             label: 'Notifikasi',
+            tooltip: 'Notifikasi',
           ),
           const NavigationDestination(
             icon: Icon(Icons.person_outline_rounded),
             selectedIcon: Icon(Icons.person_rounded),
             label: 'Profil',
+            tooltip: 'Profil',
           ),
         ],
       ),

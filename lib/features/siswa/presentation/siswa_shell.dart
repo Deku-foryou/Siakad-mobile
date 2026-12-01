@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_spacing.dart';
+import '../../../app/widgets/app_bottom_navigation.dart';
+import '../../../app/widgets/school_header.dart';
 
 import '../application/siswa_providers.dart';
 import '../application/siswa_tab_index.dart';
@@ -11,7 +13,7 @@ import 'beranda/siswa_dashboard_page.dart';
 import 'keuangan/siswa_keuangan_page.dart';
 import 'profil/siswa_profil_page.dart';
 
-/// Shell utama siswa: school header + bottom navigation icon-only.
+/// Shell utama siswa: school header + floating bottom navigation.
 ///
 /// Tab dipertahankan hidup via IndexedStack agar state/scroll tidak hilang.
 /// Sub-halaman dibuka via router (menutupi shell).
@@ -23,9 +25,8 @@ class SiswaShell extends ConsumerStatefulWidget {
 }
 
 class _SiswaShellState extends ConsumerState<SiswaShell> {
-  /// Tab yang sudah pernah dibuka. OPTIMIZED (lazy): tab yang belum pernah
-  /// dibuka TIDAK dibangun (tidak memicu request data); setelah dibuka,
-  /// tetap hidup di `IndexedStack` agar state/scroll tidak hilang.
+  /// Tab yang sudah pernah dibuka (lazy) agar request tidak dimulai sebelum
+  /// pengguna membuka tab; setelah dibuka tetap hidup di `IndexedStack`.
   final Set<int> _visitedTabs = {0};
 
   @override
@@ -33,7 +34,6 @@ class _SiswaShellState extends ConsumerState<SiswaShell> {
     final index = ref.watch(siswaTabIndexProvider);
     final unread = ref.watch(unreadCountProvider).value ?? 0;
 
-    // Tandai tab aktif sebagai sudah dikunjungi.
     _visitedTabs.add(index);
 
     const tabs = <Widget>[
@@ -45,13 +45,19 @@ class _SiswaShellState extends ConsumerState<SiswaShell> {
 
     return Scaffold(
       appBar: AppBar(
-        titleSpacing: AppSpacing.md,
-        title: const _SchoolHeader(),
+        toolbarHeight: 72,
+        titleSpacing: AppSpacing.gutter,
+        title: const SchoolHeader(),
+        actionsPadding: const EdgeInsets.only(right: AppSpacing.xs),
         actions: [
           Badge(
             label: Text(unread > 99 ? '99+' : '$unread'),
             isLabelVisible: unread > 0,
             child: IconButton(
+              constraints: const BoxConstraints(
+                minWidth: AppSpacing.minTouch,
+                minHeight: AppSpacing.minTouch,
+              ),
               tooltip: unread > 0
                   ? 'Notifikasi, $unread belum dibaca'
                   : 'Notifikasi',
@@ -69,11 +75,7 @@ class _SiswaShellState extends ConsumerState<SiswaShell> {
             if (_visitedTabs.contains(i)) tabs[i] else const SizedBox.shrink(),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        height: 68,
-        // Label visual disembunyikan, tetapi `label` tetap ada di widget tree
-        // sehingga semantics/tooltip tiap destinasi tetap terbaca screen reader.
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
+      bottomNavigationBar: AppBottomNavigation(
         selectedIndex: index,
         onDestinationSelected: (i) =>
             ref.read(siswaTabIndexProvider.notifier).set(i),
@@ -104,59 +106,6 @@ class _SiswaShellState extends ConsumerState<SiswaShell> {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Header branding sekolah (satu baris, aman sampai lebar 360dp).
-///
-/// Logo berukuran tetap, teks memakai [Expanded] + `maxLines: 1` + ellipsis
-/// agar tidak pernah menabrak tombol notifikasi di sisi kanan.
-class _SchoolHeader extends StatelessWidget {
-  const _SchoolHeader();
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-
-    return Row(
-      children: [
-        Image.asset(
-          'public/ubhi.webp',
-          width: 28,
-          height: 28,
-          fit: BoxFit.contain,
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Universitas Bhinneka PGRI',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  height: 1.15,
-                ),
-              ),
-              Text(
-                'Sistem Informasi Akademik',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.bodySmall?.copyWith(
-                  fontSize: 10.5,
-                  height: 1.2,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }

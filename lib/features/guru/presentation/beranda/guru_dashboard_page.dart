@@ -2,15 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../core/widgets/app_widgets.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/widgets/app_widgets.dart';
 import '../../application/guru_providers.dart';
 import '../../application/guru_tab_index.dart';
 import '../../data/models/guru.dart';
 
 /// Beranda guru — data dari `GET /guru/beranda`.
+///
+/// Fokus pada pekerjaan hari ini: ringkasan mengajar, kelas, jadwal, dan
+/// akses cepat. Identitas tidak diulang di banyak kartu.
 class GuruDashboardPage extends ConsumerWidget {
   const GuruDashboardPage({super.key});
 
@@ -23,15 +25,16 @@ class GuruDashboardPage extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Beranda Guru'),
         actions: [
-          IconButton(
-            tooltip: 'Notifikasi',
-            onPressed: () => context.push('/guru/notifikasi'),
-            icon: Badge(
-              label: Text('$unread'),
-              isLabelVisible: unread > 0,
-              child: const Icon(Icons.notifications_rounded),
+          Badge(
+            label: Text(unread > 99 ? '99+' : '$unread'),
+            isLabelVisible: unread > 0,
+            child: IconButton(
+              tooltip: 'Notifikasi',
+              onPressed: () => context.push('/guru/notifikasi'),
+              icon: const Icon(Icons.notifications_none_rounded),
             ),
           ),
+          const SizedBox(width: AppSpacing.sm),
         ],
       ),
       body: SafeArea(
@@ -49,13 +52,15 @@ class GuruDashboardPage extends ConsumerWidget {
             }
           },
           child: beranda.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
+            loading: () => const AppLoadingState(message: 'Memuat beranda…'),
             error: (error, _) => ListView(
+              padding: const EdgeInsets.all(AppSpacing.gutter),
               children: [
-                AsyncValueView<void>(
-                  value: AsyncValue.error(error, StackTrace.current),
+                AppErrorRetry(
+                  message:
+                      'Gagal memuat data.\n${AsyncValueView.errorMessage(error)}',
                   onRetry: () => ref.invalidate(guruBerandaProvider),
-                  data: (_) => const SizedBox.shrink(),
+                  padding: EdgeInsets.zero,
                 ),
               ],
             ),
@@ -63,123 +68,6 @@ class GuruDashboardPage extends ConsumerWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Hero emerald (utama) guru — tugas harian sekaligus ringkasan.
-class _HeroCard extends StatelessWidget {
-  const _HeroCard({required this.data});
-
-  final GuruBeranda data;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.lg,
-      ),
-      decoration: BoxDecoration(
-        color: scheme.primary,
-        borderRadius: BorderRadius.circular(AppSpacing.radius),
-        border: Border.all(color: scheme.primary, width: 1.5),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Selamat Datang',
-            style: textTheme.labelLarge?.copyWith(color: scheme.onPrimary),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            data.nama,
-            style: textTheme.titleLarge?.copyWith(
-              color: scheme.onPrimary,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          if (data.nip != null)
-            Text(
-              'NIP ${data.nip} · ${data.kodeGuru ?? ''}'.trim(),
-              style: textTheme.bodySmall?.copyWith(color: scheme.onPrimary),
-            ),
-          const SizedBox(height: AppSpacing.sm),
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 24,
-                child: Icon(
-                  Icons.how_to_vote_rounded,
-                  size: 16,
-                  color: scheme.onPrimary,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              Expanded(
-                child: Text(
-                  'Ringkasan Hari Ini',
-                  style: textTheme.titleSmall?.copyWith(
-                    color: scheme.onPrimary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              if (data.status != null)
-                StatusBadge(
-                  label: data.status!.toUpperCase(),
-                  color: AppColors.primaryAccent,
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Header branding sekolah (teks universitas + tagline, mint subtil).
-class _SchoolHeader extends StatelessWidget {
-  const _SchoolHeader();
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    return Row(
-      children: [
-        Image.asset(
-          'public/ubhi.webp',
-          width: 40,
-          height: 40,
-          fit: BoxFit.contain,
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Universitas Bhinneka PGRI',
-                style: textTheme.titleSmall?.copyWith(
-                  color: scheme.onSurface,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              Text(
-                'Sistem Informasi Akademik',
-                style: textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }
@@ -195,181 +83,186 @@ class _DashboardBody extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final r = data.ringkasan;
+    final konteks = [
+      if (data.konteks.tahunAjaranNama != null) data.konteks.tahunAjaranNama!,
+      if (data.konteks.semesterNama != null)
+        'Semester ${data.konteks.semesterNama}',
+    ].join(' · ');
 
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.gutter,
+        AppSpacing.lg,
+        AppSpacing.gutter,
+        AppSpacing.xxl,
+      ),
       children: [
-        // ------------------------------------------- Header branding
-        _SchoolHeader(),
-        const SizedBox(height: AppSpacing.md),
-        // ------------------------------------------- Hero (emerald)
-        _HeroCard(data: data),
-        const SizedBox(height: AppSpacing.md),
-
-        // ------------------------------------------- Identitas
-        InfoCard(
-          child: Row(
+        AppGreetingHeader(
+          name: data.nama,
+          greeting: 'Selamat datang kembali',
+          contextLine: konteks.isEmpty
+              ? [if (data.nip != null) 'NIP ${data.nip}'].join(' · ')
+              : konteks,
+          initials: Formatters.initials(data.nama),
+          avatarIcon: Icons.co_present_rounded,
+          badge: Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xxs,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              CircleAvatar(
-                radius: 28,
-                child: Text(
-                  Formatters.initials(data.nama),
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
+              StatusBadge(
+                label: (data.status ?? 'Aktif').toUpperCase(),
+                color: StatusBadge.forStatus('hadir'),
+              ),
+              if (data.kodeGuru != null)
+                Text(
+                  'Kode ${data.kodeGuru}',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
                   ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(data.nama, style: textTheme.titleMedium),
-                    const SizedBox(height: 2),
-                    Text(
-                      [
-                        if (data.nip != null) 'NIP ${data.nip}',
-                        if (data.kodeGuru != null) 'Kode ${data.kodeGuru}',
-                      ].join(' · '),
-                      style: textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                    Text(
-                      data.akunUsername,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (data.status != null)
-                StatusBadge(
-                  label: data.status!.toUpperCase(),
-                  color: data.status == 'aktif'
-                      ? StatusBadge.forStatus('hadir')
-                      : StatusBadge.forStatus('failed'),
                 ),
             ],
           ),
         ),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: AppSpacing.lg),
 
-        // ------------------------------------------- Konteks
-        if (data.konteks.semesterNama != null ||
-            data.konteks.tahunAjaranNama != null)
-          InfoCard(
-            child: Row(
-              children: [
-                Icon(Icons.event_note_rounded, color: scheme.primary),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    [
-                      if (data.konteks.tahunAjaranNama != null)
-                        'Tahun Ajaran ${data.konteks.tahunAjaranNama}',
-                      if (data.konteks.semesterNama != null)
-                        'Semester ${data.konteks.semesterNama}',
-                    ].join(' · '),
+        // ------------------------------------------- Ringkasan hari ini
+        AppHeroPanel(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Ringkasan Hari Ini',
+                      style: textTheme.titleSmall?.copyWith(
+                        color: scheme.onInverseSurface,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
-                ),
-              ],
-            ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xs + 2,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: scheme.onInverseSurface.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(
+                        AppSpacing.radiusPill,
+                      ),
+                      border: Border.all(
+                        color: scheme.onInverseSurface.withValues(alpha: 0.16),
+                      ),
+                    ),
+                    child: Text(
+                      data.namaHari ?? 'Hari ini',
+                      style: textTheme.labelSmall?.copyWith(
+                        color: scheme.onInverseSurface.withValues(alpha: 0.86),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Row(
+                children: [
+                  Expanded(
+                    child: _HeroStat(
+                      value: '${r.pertemuanHariIni}',
+                      label: 'Pertemuan',
+                    ),
+                  ),
+                  _HeroDivider(),
+                  Expanded(
+                    child: _HeroStat(
+                      value: '${r.absensiHarianHariIni}',
+                      label: 'Absensi harian',
+                    ),
+                  ),
+                  _HeroDivider(),
+                  Expanded(
+                    child: _HeroStat(
+                      value: '${r.absensiPerjamHariIni}',
+                      label: 'Absensi per jam',
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Row(
+                children: [
+                  Icon(
+                    Icons.notifications_active_outlined,
+                    size: 15,
+                    color: scheme.onInverseSurface.withValues(alpha: 0.72),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      unreadCount > 0
+                          ? '$unreadCount notifikasi belum dibaca'
+                          : 'Semua notifikasi sudah dibaca',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: scheme.onInverseSurface.withValues(alpha: 0.72),
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => context.push('/guru/notifikasi'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: scheme.onInverseSurface,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    child: const Text('Buka'),
+                  ),
+                ],
+              ),
+            ],
           ),
-
-        // ------------------------------------------- Ringkasan
-        const SizedBox(height: AppSpacing.md),
-        const SectionHeader(title: 'Ringkasan'),
-        Row(
-          children: [
-            Expanded(
-              child: _statCard(
-                context,
-                '${r.jumlahKelas}',
-                'Kelas',
-                Icons.class_rounded,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.xs),
-            Expanded(
-              child: _statCard(
-                context,
-                '${r.jumlahPenugasan}',
-                'Penugasan',
-                Icons.assignment_rounded,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.xs),
-            Expanded(
-              child: _statCard(
-                context,
-                '${r.pertemuanHariIni}',
-                'Pertemuan Hari Ini',
-                Icons.event_rounded,
-              ),
-            ),
-          ],
         ),
-        const SizedBox(height: AppSpacing.xs),
-        Row(
-          children: [
-            Expanded(
-              child: _statCard(
-                context,
-                '${r.absensiHarianHariIni}',
-                'Absensi Harian Hari Ini',
-                Icons.fact_check_outlined,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.xs),
-            Expanded(
-              child: _statCard(
-                context,
-                '${r.absensiPerjamHariIni}',
-                'Absensi Per Jam Hari Ini',
-                Icons.schedule_rounded,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.xs),
-            Expanded(
-              child: _statCard(
-                context,
-                '$unreadCount',
-                'Notifikasi Belum Dibaca',
-                Icons.notifications_none_rounded,
-                onTap: () => context.push('/guru/notifikasi'),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: AppSpacing.lg),
 
         // ------------------------------------------- Kelas
         SectionHeader(
           title: 'Kelas Anda',
-          subtitle: '${data.kelas.length} kelas',
+          subtitle: '${data.kelas.length} kelas terhubung',
           action: TextButton(
             onPressed: () => ref.read(guruTabIndexProvider.notifier).set(1),
-            child: const Text('Lihat Semua'),
+            child: const Text('Lihat semua'),
           ),
         ),
         if (data.kelas.isEmpty)
-          const InfoCard(
+          AppCard(
             child: Row(
               children: [
-                Icon(Icons.class_outlined),
-                SizedBox(width: AppSpacing.sm),
-                Expanded(
+                Icon(Icons.class_outlined, color: scheme.onSurfaceVariant),
+                const SizedBox(width: AppSpacing.sm),
+                const Expanded(
                   child: Text('Belum ada kelas yang terhubung dengan Anda.'),
                 ),
               ],
             ),
           )
         else
-          ...data.kelas.map((k) => _KelasChip(kelas: k)),
-        const SizedBox(height: AppSpacing.md),
+          AppCard(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.xs,
+            ),
+            child: Column(
+              children: [
+                for (var i = 0; i < data.kelas.length; i++) ...[
+                  _KelasRow(kelas: data.kelas[i]),
+                  if (i != data.kelas.length - 1)
+                    Divider(height: 1, color: scheme.outlineVariant),
+                ],
+              ],
+            ),
+          ),
+        const SizedBox(height: AppSpacing.lg),
 
         // ------------------------------------------- Jadwal hari ini
         SectionHeader(
@@ -377,129 +270,196 @@ class _DashboardBody extends ConsumerWidget {
           subtitle: data.namaHari,
           action: TextButton(
             onPressed: () => context.push('/guru/jadwal'),
-            child: const Text('Lihat Semua'),
+            child: const Text('Lihat semua'),
           ),
         ),
         if (data.jadwalHariIni.isEmpty)
-          const InfoCard(child: Text('Tidak ada jadwal mengajar hari ini.'))
+          AppCard(
+            child: Text(
+              'Tidak ada jadwal mengajar hari ini.',
+              style: textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          )
         else
-          ...data.jadwalHariIni.map((j) => _JadwalTile(item: j)),
-        const SizedBox(height: AppSpacing.md),
+          AppCard(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.xs,
+            ),
+            child: Column(
+              children: [
+                for (var i = 0; i < data.jadwalHariIni.length; i++) ...[
+                  _JadwalRow(item: data.jadwalHariIni[i]),
+                  if (i != data.jadwalHariIni.length - 1)
+                    Divider(height: 1, color: scheme.outlineVariant),
+                ],
+              ],
+            ),
+          ),
+        const SizedBox(height: AppSpacing.lg),
 
         // ------------------------------------------- Akses cepat
         const SectionHeader(title: 'Akses Cepat'),
-        Wrap(
-          spacing: AppSpacing.xs,
-          runSpacing: AppSpacing.xs,
-          children: [
-            ActionChip(
-              avatar: const Icon(Icons.calendar_month_rounded, size: 18),
-              label: const Text('Jadwal'),
-              onPressed: () => context.push('/guru/jadwal'),
-            ),
-            ActionChip(
-              avatar: const Icon(Icons.class_rounded, size: 18),
-              label: const Text('Kelas'),
-              onPressed: () => ref.read(guruTabIndexProvider.notifier).set(1),
-            ),
-            ActionChip(
-              avatar: const Icon(Icons.fact_check_outlined, size: 18),
-              label: const Text('Absensi'),
-              onPressed: () => ref.read(guruTabIndexProvider.notifier).set(2),
-            ),
-            ActionChip(
-              avatar: const Icon(Icons.grade_rounded, size: 18),
-              label: const Text('Penilaian'),
-              onPressed: () => ref.read(guruTabIndexProvider.notifier).set(3),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.lg),
-      ],
-    );
-  }
-
-  Widget _statCard(
-    BuildContext context,
-    String value,
-    String label,
-    IconData icon, {
-    VoidCallback? onTap,
-  }) {
-    final textTheme = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        AppCard(
+          padding: const EdgeInsets.all(AppSpacing.sm),
+          child: Row(
             children: [
-              Icon(icon, size: 20, color: scheme.primary),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                value,
-                style: textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
+              Expanded(
+                child: _QuickTile(
+                  icon: Icons.calendar_month_rounded,
+                  label: 'Jadwal',
+                  onTap: () => context.push('/guru/jadwal'),
                 ),
               ),
-              Text(
-                label,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
+              Expanded(
+                child: _QuickTile(
+                  icon: Icons.class_rounded,
+                  label: 'Kelas',
+                  onTap: () => ref.read(guruTabIndexProvider.notifier).set(1),
+                ),
+              ),
+              Expanded(
+                child: _QuickTile(
+                  icon: Icons.fact_check_outlined,
+                  label: 'Absensi',
+                  onTap: () => ref.read(guruTabIndexProvider.notifier).set(2),
+                ),
+              ),
+              Expanded(
+                child: _QuickTile(
+                  icon: Icons.grade_rounded,
+                  label: 'Nilai',
+                  onTap: () => ref.read(guruTabIndexProvider.notifier).set(3),
                 ),
               ),
             ],
           ),
         ),
-      ),
+      ],
     );
   }
 }
 
-class _KelasChip extends StatelessWidget {
-  const _KelasChip({required this.kelas});
+class _HeroStat extends StatelessWidget {
+  const _HeroStat({required this.value, required this.label});
+
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value,
+          style: textTheme.headlineMedium?.copyWith(
+            color: scheme.onInverseSurface,
+            fontWeight: FontWeight.w700,
+            height: 1.1,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: textTheme.bodySmall?.copyWith(
+            fontSize: 11.5,
+            color: scheme.onInverseSurface.withValues(alpha: 0.66),
+            height: 1.3,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _HeroDivider extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: 1,
+      height: 38,
+      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+      color: scheme.onInverseSurface.withValues(alpha: 0.12),
+    );
+  }
+}
+
+class _KelasRow extends StatelessWidget {
+  const _KelasRow({required this.kelas});
 
   final KelasRingkas kelas;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: AppSpacing.xs),
-      child: ListTile(
-        dense: true,
-        leading: const Icon(Icons.class_rounded),
-        title: Text(
-          '${kelas.nama}${kelas.tingkat != null ? ' (Tingkat ${kelas.tingkat})' : ''}',
-        ),
-        subtitle: Text(
-          [
-            if (kelas.jumlahSiswa != null) '${kelas.jumlahSiswa} siswa',
-            if (kelas.mapel.isNotEmpty)
-              kelas.mapel.map((m) => m.nama).join(', '),
-          ].join(' · '),
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (kelas.diajar) const StatusBadge(label: 'Mengajar'),
-            if (kelas.diwali) ...[
-              const SizedBox(width: 4),
-              const StatusBadge(label: 'Wali'),
-            ],
-          ],
-        ),
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: scheme.primaryContainer,
+              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+            ),
+            child: Icon(
+              Icons.groups_2_outlined,
+              size: 19,
+              color: scheme.onPrimaryContainer,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${kelas.nama}${kelas.tingkat != null ? ' · Tingkat ${kelas.tingkat}' : ''}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  [
+                    if (kelas.jumlahSiswa != null) '${kelas.jumlahSiswa} siswa',
+                    if (kelas.mapel.isNotEmpty)
+                      kelas.mapel.map((m) => m.nama).join(', '),
+                  ].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Icon(
+            Icons.chevron_right_rounded,
+            size: 20,
+            color: scheme.onSurfaceVariant,
+          ),
+        ],
       ),
     );
   }
 }
 
-class _JadwalTile extends StatelessWidget {
-  const _JadwalTile({required this.item});
+class _JadwalRow extends StatelessWidget {
+  const _JadwalRow({required this.item});
 
   final JadwalGuruItem item;
 
@@ -507,28 +467,102 @@ class _JadwalTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    return Card(
-      margin: const EdgeInsets.only(bottom: AppSpacing.xs),
-      child: ListTile(
-        leading: CircleAvatar(
-          radius: 18,
-          backgroundColor: scheme.primaryContainer,
-          child: Text(
-            item.jamKe != null ? '${item.jamKe}' : '-',
-            style: textTheme.labelLarge?.copyWith(
-              color: scheme.onPrimaryContainer,
-              fontWeight: FontWeight.w700,
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: scheme.primaryContainer,
+              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+            ),
+            child: Text(
+              item.jamKe != null ? '${item.jamKe}' : '—',
+              style: textTheme.labelLarge?.copyWith(
+                color: scheme.onPrimaryContainer,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
-        ),
-        title: Text(item.mapel.nama),
-        subtitle: Text(
-          [
-            if (item.mulai != null)
-              '${item.mulai}${item.selesai != null ? '–${item.selesai}' : ''}',
-            'Jam ${item.jamKe ?? '-'}',
-            'Kelas ${item.kelas.nama}',
-          ].join(' · '),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.mapel.nama,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  [
+                    if (item.mulai != null)
+                      '${item.mulai}${item.selesai != null ? '–${item.selesai}' : ''}',
+                    'Kelas ${item.kelas.nama}',
+                  ].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuickTile extends StatelessWidget {
+  const _QuickTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+        child: Column(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: scheme.primaryContainer,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+              ),
+              child: Icon(icon, size: 19, color: scheme.onPrimaryContainer),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: scheme.onSurface,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
         ),
       ),
     );

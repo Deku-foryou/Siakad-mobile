@@ -3,7 +3,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_widgets.dart';
@@ -43,11 +42,17 @@ class SiswaDashboardPage extends ConsumerWidget {
       child: Scaffold(
         body: SafeArea(
           child: beranda.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (error, _) => AsyncValueView<void>(
-              value: AsyncValue.error(error, StackTrace.current),
-              onRetry: () => ref.invalidate(berandaProvider),
-              data: (_) => const SizedBox.shrink(),
+            loading: () => const AppLoadingState(message: 'Memuat beranda…'),
+            error: (error, _) => ListView(
+              padding: const EdgeInsets.all(AppSpacing.gutter),
+              children: [
+                AppErrorRetry(
+                  message:
+                      'Gagal memuat data.\n${AsyncValueView.errorMessage(error)}',
+                  onRetry: () => ref.invalidate(berandaProvider),
+                  padding: EdgeInsets.zero,
+                ),
+              ],
             ),
             data: (data) =>
                 _DashboardBody(data: data, ringkasanValue: ringkasan),
@@ -67,52 +72,60 @@ class _DashboardBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
     final siswa = data;
+    final kelas = siswa.kelas.map((k) => k.nama).join(', ');
 
     return ListView(
-      // Padding bawah ekstra agar konten terakhir tidak menempel/tertutup
-      // bottom navigation saat di-scroll sampai ujung.
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.xl,
+        AppSpacing.gutter,
+        AppSpacing.lg,
+        AppSpacing.gutter,
+        AppSpacing.xxl,
       ),
       children: [
-        // ------------------------------------------------ Hero (emerald)
-        _HeroCard(siswa: siswa),
-        const SizedBox(height: AppSpacing.md),
+        // Satu kartu identitas siswa (konsisten dengan kartu Keuangan):
+        // school header di luar; greeting/nama/avatar/metadata/status di dalam.
+        AppCard(
+          color: scheme.primaryContainer,
+          borderColor: scheme.primary.withValues(alpha: 0.14),
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: _SiswaGreetingHeader(siswa: siswa, kelas: kelas),
+        ),
+        const SizedBox(height: AppSpacing.lg),
 
-        // ------------------------------------------------ Konteks TA/semester (di hero)
-        // Peringatan konteks (jika ada dari backend)
-        ...siswa.konteks.peringatan.map(
-          (p) => Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.xs),
-            child: InfoCard(
-              child: Row(
-                children: [
-                  Icon(Icons.warning_amber_rounded, color: scheme.tertiary),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(child: Text(p)),
-                ],
-              ),
+        // ------------------------------------------------ Konteks akademik
+        if (siswa.konteks.peringatan.isNotEmpty)
+          ...siswa.konteks.peringatan.map(
+            (p) => Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: AppBanner(message: p, tone: BannerTone.warning),
             ),
           ),
-        ),
-        const SizedBox(height: AppSpacing.md),
 
-        // ------------------------------------------------ Fitur Utama (grid)
-        const SectionHeader(title: 'Fitur Utama'),
-        const SizedBox(height: AppSpacing.sm),
+        // ------------------------------------------------ Menu cepat (grid)
+        SectionHeader(
+          title: 'Menu cepat',
+          subtitle: 'Akses langsung ke fitur akademik Anda',
+          padding: const EdgeInsets.only(
+            top: AppSpacing.sm,
+            bottom: AppSpacing.sm,
+          ),
+          action: TextButton(
+            onPressed: () => ref.read(siswaTabIndexProvider.notifier).set(1),
+            child: const Text('Semua'),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
         _FiturUtamaGrid(),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: AppSpacing.lg),
 
         // ------------------------------------------------ Ringkasan keuangan
         _FinanceCard(
           ringkasanValue: ringkasanValue,
           onOpenFinance: () => ref.read(siswaTabIndexProvider.notifier).set(2),
         ),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: AppSpacing.lg),
 
         // ------------------------------------------------ Jadwal hari ini
         SectionHeader(
@@ -120,23 +133,244 @@ class _DashboardBody extends ConsumerWidget {
           subtitle: data.namaHari,
           action: TextButton(
             onPressed: () => context.push('/siswa/jadwal'),
-            child: const Text('Lihat Semua'),
+            child: const Text('Lihat semua'),
           ),
         ),
         if (data.jadwalHariIni.isEmpty)
-          const InfoCard(
+          AppCard(
             child: Row(
               children: [
-                Icon(Icons.event_available_rounded),
-                SizedBox(width: AppSpacing.sm),
-                Expanded(child: Text('Tidak ada jadwal hari ini.')),
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                  ),
+                  child: Icon(
+                    Icons.event_available_rounded,
+                    size: 20,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Text(
+                    'Tidak ada jadwal hari ini.',
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
               ],
             ),
           )
         else
-          ...data.jadwalHariIni.map((j) => _JadwalTile(item: j)),
-        const SizedBox(height: AppSpacing.lg),
+          AppCard(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.xs,
+            ),
+            child: Column(
+              children: [
+                for (var i = 0; i < data.jadwalHariIni.length; i++) ...[
+                  _JadwalTile(item: data.jadwalHariIni[i]),
+                  if (i != data.jadwalHariIni.length - 1)
+                    Divider(height: 1, color: scheme.outlineVariant),
+                ],
+              ],
+            ),
+          ),
       ],
+    );
+  }
+}
+
+/// Header identitas siswa yang terstruktur: sapaan, nama, avatar, dan metadata
+/// akademik (TA, semester, NIS, kelas) dikelompokkan + status sebagai badge
+/// tersendiri. Tidak menghapus informasi; tidak satu baris panjang; aman dari
+/// overflow pada nama panjang dan layar kecil.
+class _SiswaGreetingHeader extends StatelessWidget {
+  const _SiswaGreetingHeader({required this.siswa, required this.kelas});
+
+  final BerandaSiswa siswa;
+  final String kelas;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    final tahunAjaran = siswa.konteks.tahunAjaranNama;
+    final semester = siswa.konteks.semesterNama;
+    final nis = siswa.nis;
+    final status = _statusLabel(siswa.status);
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 1. Sapaan sekunder
+              Text(
+                'Selamat datang kembali',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xxs + 2),
+
+              // 2. Nama siswa sebagai heading utama
+              Text(
+                siswa.nama ?? 'Siswa',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.headlineSmall?.copyWith(
+                  color: scheme.onSurface,
+                  fontWeight: FontWeight.w700,
+                  height: 1.18,
+                  letterSpacing: -0.2,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+
+              // Metadata akademik dikelompokkan (TA + semester) dan (NIS + kelas).
+              _MetaGroup(
+                icon: Icons.calendar_today_rounded,
+                children: [
+                  if (tahunAjaran != null) _MetaText(tahunAjaran),
+                  if (tahunAjaran != null && semester != null) _Dot(),
+                  if (semester != null) _MetaText('Semester $semester'),
+                ],
+              ),
+              if ((tahunAjaran != null || semester != null) &&
+                  (nis != null || kelas.isNotEmpty))
+                const SizedBox(height: AppSpacing.xs),
+              _MetaGroup(
+                icon: Icons.badge_outlined,
+                children: [
+                  if (nis != null) _MetaText('NIS $nis'),
+                  if (nis != null && kelas.isNotEmpty) _Dot(),
+                  if (kelas.isNotEmpty) _MetaText(kelas),
+                ],
+              ),
+
+              // Status siswa sebagai badge tersendiri.
+              const SizedBox(height: AppSpacing.sm),
+              StatusBadge(
+                label: status,
+                color: _statusColor(scheme, siswa.status),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+
+        // Avatar pendukung proporsional
+        Container(
+          width: 56,
+          height: 56,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: scheme.primary.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+            border: Border.all(color: scheme.primary.withValues(alpha: 0.16)),
+          ),
+          child: Text(
+            Formatters.initials(siswa.nama),
+            style: textTheme.titleMedium?.copyWith(
+              color: scheme.onPrimaryContainer,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  static String _statusLabel(String? status) {
+    if (status == null || status.trim().isEmpty) return 'Status tidak tersedia';
+    final value = status.trim();
+    if (value.toLowerCase() == 'aktif') return 'Siswa aktif';
+    return value;
+  }
+
+  static Color _statusColor(ColorScheme scheme, String? status) {
+    switch (status?.toLowerCase()) {
+      case 'aktif':
+      case 'active':
+        return scheme.primary;
+      case 'nonaktif':
+      case 'non-aktif':
+        return scheme.onSurfaceVariant;
+      default:
+        return scheme.onSurfaceVariant;
+    }
+  }
+}
+
+class _MetaGroup extends StatelessWidget {
+  const _MetaGroup({required this.icon, required this.children});
+
+  final IconData icon;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    if (children.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Wrap(
+        spacing: AppSpacing.xxs,
+        runSpacing: AppSpacing.xxs,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Icon(icon, size: 13, color: scheme.onSurfaceVariant),
+          ...children,
+        ],
+      ),
+    );
+  }
+}
+
+class _MetaText extends StatelessWidget {
+  const _MetaText(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Text(
+      text,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: textTheme.bodySmall?.copyWith(
+        color: scheme.onSurfaceVariant,
+        fontWeight: FontWeight.w500,
+        height: 1.3,
+      ),
+    );
+  }
+}
+
+class _Dot extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: Text(
+        '·',
+        style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 11),
+      ),
     );
   }
 }
@@ -149,128 +383,81 @@ class _JadwalTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Card(
-      margin: const EdgeInsets.only(bottom: AppSpacing.xs),
-      child: ListTile(
-        leading: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+    final textTheme = Theme.of(context).textTheme;
+    return InkWell(
+      onTap: () => context.push('/siswa/jadwal'),
+      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        child: Row(
           children: [
-            Text(
-              item.jamKe != null ? 'Ke-${item.jamKe}' : '—',
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
-            if (item.mulai != null)
-              Text(
-                item.mulai!,
-                style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: scheme.onSurfaceVariant),
+            Container(
+              width: 42,
+              height: 42,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: scheme.primaryContainer,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
               ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    item.jamKe != null ? '${item.jamKe}' : '—',
+                    style: textTheme.labelLarge?.copyWith(
+                      color: scheme.onPrimaryContainer,
+                      fontWeight: FontWeight.w700,
+                      height: 1,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Jam',
+                    style: textTheme.labelSmall?.copyWith(
+                      fontSize: 9,
+                      color: scheme.onPrimaryContainer.withValues(alpha: 0.7),
+                      height: 1,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.mapelNama,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    [
+                      if (item.mulai != null && item.selesai != null)
+                        '${item.mulai}–${item.selesai}',
+                      if (item.guruNama != null) item.guruNama!,
+                    ].join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: scheme.onSurfaceVariant,
+            ),
           ],
         ),
-        onTap: () => context.push('/siswa/jadwal'),
-        title: Text(item.mapelNama),
-        subtitle: Text(
-          [
-            if (item.selesai != null) '${item.mulai ?? ''}–${item.selesai}',
-            if (item.guruNama != null) item.guruNama!,
-          ].join(' · '),
-        ),
-        trailing: const Icon(Icons.chevron_right_rounded, size: 20),
-      ),
-    );
-  }
-}
-
-/// Hero emerald utama (badan identitas + status + kelas), melengkung radius
-/// yang kuat dan fokus, sesuai arsitektur desain utama.
-class _HeroCard extends StatelessWidget {
-  const _HeroCard({required this.siswa});
-
-  final BerandaSiswa siswa;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    // TA/semester sudah ditampilkan pada baris khusus di bawah nama, jadi
-    // tidak diulang di sini.
-    final info = [
-      if (siswa.nis != null) 'NIS ${siswa.nis}',
-      if (siswa.status != null) siswa.status!,
-    ].join(' · ');
-
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.lg,
-      ),
-      decoration: BoxDecoration(
-        color: scheme.primary,
-        borderRadius: BorderRadius.circular(AppSpacing.radius),
-        border: Border.all(color: scheme.primary, width: 1.5),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Selamat Datang',
-            style: textTheme.labelLarge?.copyWith(color: scheme.onPrimary),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            siswa.nama ?? 'Siswa',
-            style: textTheme.titleLarge?.copyWith(
-              color: scheme.onPrimary,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            [
-              if (siswa.konteks.tahunAjaranNama != null)
-                siswa.konteks.tahunAjaranNama!,
-              if (siswa.konteks.semesterNama != null)
-                'Semester ${siswa.konteks.semesterNama}',
-            ].join(' · '),
-            style: textTheme.titleSmall?.copyWith(
-              color: scheme.onPrimary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          if (info.isNotEmpty)
-            Text(
-              info,
-              style: textTheme.bodySmall?.copyWith(color: scheme.onPrimary),
-            ),
-          const SizedBox(height: AppSpacing.sm),
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 28,
-                child: Text(
-                  Formatters.initials(siswa.nama),
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Text(
-                  siswa.kelas.map((k) => k.nama).join(', '),
-                  style: textTheme.titleSmall?.copyWith(
-                    color: scheme.onPrimary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              if (siswa.konteks.valid)
-                StatusBadge(label: 'Aktif', color: AppColors.primaryAccent),
-            ],
-          ),
-        ],
       ),
     );
   }
@@ -383,10 +570,11 @@ class _FiturCard extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppSpacing.radius),
-            side: const BorderSide(color: AppColors.border),
+            side: BorderSide(color: scheme.outlineVariant),
           ),
           child: InkWell(
             onTap: item.onTap,
+            borderRadius: BorderRadius.circular(AppSpacing.radius),
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.xxs),
               child: Column(
@@ -397,13 +585,13 @@ class _FiturCard extends StatelessWidget {
                     width: iconBoxSize,
                     height: iconBoxSize,
                     decoration: BoxDecoration(
-                      color: AppColors.primaryLight,
-                      borderRadius: BorderRadius.circular(AppSpacing.radius),
+                      color: scheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                     ),
                     child: Icon(
                       item.icon,
                       size: iconSize,
-                      color: scheme.primary,
+                      color: scheme.onPrimaryContainer,
                     ),
                   ),
                   const SizedBox(height: iconLabelGap),
@@ -417,7 +605,7 @@ class _FiturCard extends StatelessWidget {
                       style: textTheme.labelLarge?.copyWith(
                         fontSize: labelFontSize,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textMain,
+                        color: scheme.onSurface,
                       ),
                     ),
                   ),
@@ -488,96 +676,97 @@ class _FinanceCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: ringkasanValue.when(
-          loading: () => const Row(
-            children: [
-              CircularProgressIndicator(strokeWidth: 2),
-              SizedBox(width: AppSpacing.sm),
-              Expanded(child: Text('Memuat ringkasan keuangan…')),
-            ],
-          ),
-          error: (error, _) => Row(
-            children: [
-              Icon(
-                Icons.account_balance_wallet_outlined,
-                color: scheme.onSurfaceVariant,
+    return AppCard(
+      color: scheme.primaryContainer,
+      borderColor: scheme.primary.withValues(alpha: 0.14),
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: ringkasanValue.when(
+        loading: () => const Row(
+          children: [
+            SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+            SizedBox(width: AppSpacing.sm),
+            Expanded(child: Text('Memuat ringkasan keuangan…')),
+          ],
+        ),
+        error: (error, _) => Row(
+          children: [
+            Icon(
+              Icons.account_balance_wallet_outlined,
+              color: scheme.onPrimaryContainer,
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                'Ringkasan keuangan tidak tersedia.',
+                style: textTheme.bodySmall?.copyWith(
+                  color: scheme.onPrimaryContainer,
+                ),
               ),
-              const SizedBox(width: AppSpacing.sm),
-              const Expanded(child: Text('Ringkasan keuangan tidak tersedia.')),
-              TextButton(
-                onPressed: () => ref.invalidate(ringkasanProvider),
-                child: const Text('Coba Lagi'),
-              ),
-            ],
-          ),
-          data: (ringkasan) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(
+            ),
+            TextButton(
+              onPressed: () => ref.invalidate(ringkasanProvider),
+              child: const Text('Coba Lagi'),
+            ),
+          ],
+        ),
+        data: (ringkasan) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                    ),
+                    child: Icon(
                       Icons.account_balance_wallet_rounded,
-                      color: scheme.primary,
+                      size: 18,
+                      color: scheme.onPrimaryContainer,
                     ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Text('Keuangan', style: textTheme.titleMedium),
-                    ),
-                    TextButton(
-                      onPressed: onOpenFinance,
-                      child: const Text('Detail'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _MiniStat(
-                        label: 'Sisa kewajiban',
-                        value: Formatters.rupiah(ringkasan.sisaKewajiban),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      'Keuangan',
+                      style: textTheme.titleSmall?.copyWith(
+                        color: scheme.onPrimaryContainer,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    Expanded(
-                      child: _MiniStat(
-                        label: 'Saldo',
-                        value: Formatters.rupiah(ringkasan.saldo),
-                      ),
-                    ),
-                  ],
+                  ),
+                  TextButton(
+                    onPressed: onOpenFinance,
+                    child: const Text('Detail'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                Formatters.rupiah(ringkasan.sisaKewajiban),
+                style: textTheme.headlineSmall?.copyWith(
+                  color: scheme.onPrimaryContainer,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.3,
                 ),
-              ],
-            );
-          },
-        ),
+              ),
+              Text(
+                'Sisa kewajiban · saldo ${Formatters.rupiah(ringkasan.saldo)}',
+                style: textTheme.bodySmall?.copyWith(
+                  color: scheme.onPrimaryContainer.withValues(alpha: 0.72),
+                ),
+              ),
+            ],
+          );
+        },
       ),
-    );
-  }
-}
-
-class _MiniStat extends StatelessWidget {
-  const _MiniStat({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-        ),
-        Text(value, style: textTheme.titleMedium),
-      ],
     );
   }
 }
