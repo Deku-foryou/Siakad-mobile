@@ -13,15 +13,15 @@ void main() {
       expect(theme.useMaterial3, isTrue);
     });
 
-    test('brightness light & palet utama teal baru (spec)', () {
+    test('brightness light & palet warm editorial EdTech baru (spec)', () {
       expect(theme.colorScheme.brightness, Brightness.light);
-      expect(theme.colorScheme.primary, AppColors.primary);
-      expect(theme.colorScheme.onPrimary, Colors.white);
+      expect(theme.colorScheme.primary, AppColors.primaryDark);
+      expect(theme.colorScheme.onPrimary, AppColors.onPrimary);
       expect(theme.colorScheme.surface, AppColors.surface);
       expect(theme.colorScheme.onSurface, AppColors.textMain);
     });
 
-    test('surface & background diisi scheme (putih bersih)', () {
+    test('surface & background diisi scheme (warm white / ivory)', () {
       expect(theme.colorScheme.surface, AppColors.surface);
       expect(theme.colorScheme.onSurface, AppColors.textMain);
       expect(theme.scaffoldBackgroundColor, AppColors.background);
@@ -38,13 +38,13 @@ void main() {
     test('input decoration memakai border radius konsisten', () {
       final border =
           theme.inputDecorationTheme.enabledBorder! as OutlineInputBorder;
-      expect(border.borderRadius.resolve(TextDirection.ltr).topLeft.x, 12);
+      expect(border.borderRadius.resolve(TextDirection.ltr).topLeft.x, 16);
     });
 
-    test('card elevation 0 + radius 12 (konsisten)', () {
+    test('card elevation 0 + radius 16 (konsisten)', () {
       expect(theme.cardTheme.elevation, 0);
       final shape = theme.cardTheme.shape! as RoundedRectangleBorder;
-      expect(shape.borderRadius.resolve(TextDirection.ltr).topLeft.x, 12);
+      expect(shape.borderRadius.resolve(TextDirection.ltr).topLeft.x, 16);
     });
   });
 
@@ -66,18 +66,18 @@ void main() {
 
   group('AppColors', () {
     test('semantic colors terdefinisi (palet baru — spec)', () {
-      expect(AppColors.primary, const Color(0xFF00474A));
-      expect(AppColors.primaryDark, const Color(0xFF002B2E));
-      expect(AppColors.primaryLight, const Color(0xFFD6F2E9));
-      expect(AppColors.background, const Color(0xFFF4FAF7));
-      expect(AppColors.surface, const Color(0xFFFFFFFF));
-      expect(AppColors.textMain, const Color(0xFF111827));
-      expect(AppColors.textSecondary, const Color(0xFF6B7280));
-      expect(AppColors.border, const Color(0xFFD9E7E1));
-      expect(AppColors.success, const Color(0xFF05C976));
-      expect(AppColors.warning, const Color(0xFFD97706));
-      expect(AppColors.error, const Color(0xFFDC2626));
-      expect(AppColors.info, const Color(0xFF0284C7));
+      expect(AppColors.primary, const Color(0xFF648B80));
+      expect(AppColors.primaryDark, const Color(0xFF3F665B));
+      expect(AppColors.primaryLight, const Color(0xFFE5EFEB));
+      expect(AppColors.background, const Color(0xFFF5F2EA));
+      expect(AppColors.surface, const Color(0xFFFFFEFB));
+      expect(AppColors.textMain, const Color(0xFF252B38));
+      expect(AppColors.textSecondary, const Color(0xFF5C6470));
+      expect(AppColors.border, const Color(0xFFDCD6C9));
+      expect(AppColors.success, const Color(0xFF3F7D5C));
+      expect(AppColors.warning, const Color(0xFFB57A1F));
+      expect(AppColors.error, const Color(0xFFB4453A));
+      expect(AppColors.info, const Color(0xFF4F6F8C));
     });
   });
 
@@ -101,7 +101,7 @@ void main() {
     });
   });
 
-  test('spacing scale kelipatan 4 dan radius 12', () {
+  test('spacing scale kelipatan 4 dan radius 16', () {
     expect(AppSpacing.xxs, 4);
     expect(AppSpacing.xs, 8);
     expect(AppSpacing.sm, 12);
@@ -109,6 +109,6 @@ void main() {
     expect(AppSpacing.lg, 24);
     expect(AppSpacing.xl, 32);
     expect(AppSpacing.xxl, 48);
-    expect(AppSpacing.radius, 12);
+    expect(AppSpacing.radius, 16);
   });
 }
