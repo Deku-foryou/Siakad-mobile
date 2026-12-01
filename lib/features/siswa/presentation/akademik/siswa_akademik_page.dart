@@ -10,55 +10,98 @@ class SiswaAkademikPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Akademik')),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SectionHeader(
-                title: 'Menu Akademik',
-                subtitle: 'Data akademik Anda bersumber dari sistem sekolah.',
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              _MenuGrid(
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.gutter,
+          AppSpacing.lg,
+          AppSpacing.gutter,
+          AppSpacing.xxl,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const AppPageHeader(
+              eyebrow: 'Ruang belajar',
+              title: 'Akademik',
+              subtitle: 'Semua data akademik Anda dalam satu tempat.',
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            AppCard(
+              color: scheme.primaryContainer,
+              borderColor: scheme.primary.withValues(alpha: 0.14),
+              child: Row(
                 children: [
-                  MenuCard(
-                    icon: Icons.calendar_month_rounded,
-                    title: 'Jadwal',
-                    subtitle: 'Jadwal pelajaran per hari',
-                    onTap: () => context.push('/siswa/jadwal'),
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                    ),
+                    child: Icon(
+                      Icons.auto_stories_rounded,
+                      size: 19,
+                      color: scheme.onPrimaryContainer,
+                    ),
                   ),
-                  MenuCard(
-                    icon: Icons.fact_check_outlined,
-                    title: 'Absensi',
-                    subtitle: 'Harian, periode, dan per jam',
-                    onTap: () => context.push('/siswa/absensi'),
-                  ),
-                  MenuCard(
-                    icon: Icons.grade_rounded,
-                    title: 'Nilai',
-                    subtitle: 'Nilai akhir rapor final',
-                    onTap: () => context.push('/siswa/nilai'),
-                  ),
-                  MenuCard(
-                    icon: Icons.description_rounded,
-                    title: 'Rapor',
-                    subtitle: 'Daftar dan detail rapor final',
-                    onTap: () => context.push('/siswa/rapor'),
-                  ),
-                  MenuCard(
-                    icon: Icons.campaign_rounded,
-                    title: 'Pengumuman',
-                    subtitle: 'Pengumuman dari sekolah',
-                    onTap: () => context.push('/siswa/pengumuman'),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      'Jadwal, absensi, nilai, dan rapor berasal langsung dari '
+                      'sistem sekolah.',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: scheme.onPrimaryContainer,
+                        height: 1.45,
+                      ),
+                    ),
                   ),
                 ],
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            const SectionHeader(
+              title: 'Menu Akademik',
+              subtitle: 'Pilih fitur yang ingin Anda buka.',
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            _MenuGrid(
+              children: [
+                MenuCard(
+                  icon: Icons.calendar_month_rounded,
+                  title: 'Jadwal',
+                  subtitle: 'Jadwal pelajaran per hari',
+                  onTap: () => context.push('/siswa/jadwal'),
+                ),
+                MenuCard(
+                  icon: Icons.fact_check_outlined,
+                  title: 'Absensi',
+                  subtitle: 'Harian, periode, dan per jam',
+                  onTap: () => context.push('/siswa/absensi'),
+                ),
+                MenuCard(
+                  icon: Icons.grade_rounded,
+                  title: 'Nilai',
+                  subtitle: 'Nilai akhir rapor final',
+                  onTap: () => context.push('/siswa/nilai'),
+                ),
+                MenuCard(
+                  icon: Icons.description_rounded,
+                  title: 'Rapor',
+                  subtitle: 'Daftar dan detail rapor final',
+                  onTap: () => context.push('/siswa/rapor'),
+                ),
+                MenuCard(
+                  icon: Icons.campaign_rounded,
+                  title: 'Pengumuman',
+                  subtitle: 'Pengumuman dari sekolah',
+                  onTap: () => context.push('/siswa/pengumuman'),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

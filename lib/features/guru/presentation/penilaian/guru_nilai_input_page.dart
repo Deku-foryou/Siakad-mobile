@@ -332,7 +332,9 @@ class _SiswaNilaiCard extends StatelessWidget {
                             vertical: AppSpacing.xs,
                           ),
                           border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(
+                              AppSpacing.radiusSm,
+                            ),
                           ),
                         ),
                       ),

@@ -20,20 +20,18 @@ class SplashPage extends ConsumerWidget {
 
     return Scaffold(
       body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: switch (auth.status) {
-                AuthStatus.sessionCheckFailed => _SessionCheckFailed(
-                  message:
-                      auth.errorMessage ?? 'Tidak dapat memverifikasi sesi.',
-                ),
-                _ => const _Brand(
-                  child: AppLoading(message: 'Memeriksa sesi...'),
-                ),
-              },
-            ),
-          ],
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: switch (auth.status) {
+              AuthStatus.sessionCheckFailed => _SessionCheckFailed(
+                message: auth.errorMessage ?? 'Tidak dapat memverifikasi sesi.',
+              ),
+              _ => const _Brand(
+                child: AppLoading(message: 'Memeriksa sesi...'),
+              ),
+            },
+          ),
         ),
       ),
     );
@@ -48,22 +46,44 @@ class _Brand extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(Icons.school_rounded, size: 56, color: scheme.primary),
-        const SizedBox(height: AppSpacing.md),
-        Text(
-          AppConstants.appName,
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
-        Text(
-          AppConstants.appTagline,
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
-        const SizedBox(height: 32),
-        child,
-      ],
+    final textTheme = Theme.of(context).textTheme;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: AppSpacing.formMaxWidth),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            padding: const EdgeInsets.all(11),
+            decoration: BoxDecoration(
+              color: scheme.primaryContainer,
+              borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+              border: Border.all(color: scheme.primary.withValues(alpha: 0.12)),
+            ),
+            child: Image.asset('public/ubhi.webp', fit: BoxFit.contain),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            AppConstants.appName,
+            style: textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.3,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: AppSpacing.xxs),
+          Text(
+            AppConstants.appTagline,
+            style: textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          child,
+        ],
+      ),
     );
   }
 }

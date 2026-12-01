@@ -1,41 +1,98 @@
 import 'package:flutter/material.dart';
 
-/// Palet token warna SIAKAD Mobile — identitas emerald/mint premium.
+/// SIAKAD Mobile — design tokens warna.
 ///
-/// Warna utama: deep emerald sebagai warna dominan + warna mint sebagai
-/// aksen lembut. White surface (utama), shadow ringan.
-/// Semua warna dibuat sebagai token di sini agar konsisten melalui tema.
+/// Arah visual: **Modern Editorial EdTech — Warm, Refined, Contemporary**.
+/// Warm Ivory background, Ink Navy text, warm white surfaces, Sage Teal
+/// primary, Terracotta accent, Muted Gold highlight. Seluruh layar mengambil
+/// warna dari token ini melalui `Theme.of(context).colorScheme`; tidak ada
+/// warna hardcode per-halaman.
 class AppColors {
   const AppColors._();
 
-  // ---- Primary (deep emerald premium) ----
-  static const Color primary = Color(0xFF00474A); // Deep emerald (dominant)
-  static const Color primaryDark = Color(0xFF002B2E);
-  static const Color primaryLight = Color(0xFFD6F2E9); // Mint lembut
-  static const Color primaryAccent = Color(
-    0xFF019A7A,
-  ); // Emerald bright (secondary)
+  // ---- Baseline editorial palette ----
+  /// Warm Ivory background.
+  static const Color warmIvory = Color(0xFFF5F2EA);
 
-  // ---- Background & Surface ----
-  static const Color background = Color(0xFFF4FAF7); // pale green
-  static const Color surface = Color(0xFFFFFFFF);
-  static const Color surfaceContainerLow = Color(0xFFFFFFFF);
-  static const Color surfaceContainerHigh = Color(0xFFF0F5F2);
-  static const Color surfaceContainerHighest = Color(0xFFEDF1EE);
+  /// Ink Navy primary text.
+  static const Color inkNavy = Color(0xFF252B38);
+
+  /// Sage Teal secondary accent (not dominant purple).
+  static const Color sageTeal = Color(0xFF648B80);
+
+  /// Terracotta accent.
+  static const Color terracotta = Color(0xFFD47C60);
+
+  /// Muted Gold highlight.
+  static const Color mutedGold = Color(0xFFD6B66F);
+
+  /// Warm White surface.
+  static const Color warmWhite = Color(0xFFFFFEFB);
+
+  // ---- Primary ----
+  static const Color primary = sageTeal;
+  static const Color primaryDark = Color(0xFF3F665B);
+  static const Color primaryLight = Color(0xFFE5EFEB);
+  static const Color primaryAccent = terracotta;
+  static const Color onPrimary = warmWhite;
+
+  // ---- Secondary / accent ----
+  static const Color secondary = sageTeal;
+  static const Color onSecondary = warmWhite;
+  static const Color accent = terracotta;
+  static const Color onAccent = warmWhite;
+  static const Color highlight = mutedGold;
+  static const Color onHighlight = inkNavy;
+
+  /// Limited secondary purple accent only where required; not dominant.
+  static const Color purpleAccent = Color(0xFF7A6BA8);
+
+  // ---- Background & surface ----
+  static const Color background = warmIvory;
+  static const Color surface = warmWhite;
+  static const Color surfaceSecondary = Color(0xFFF8F6F1);
+  static const Color surfaceVariant = Color(0xFFF1EDE4);
+  static const Color surfaceContainerLow = warmWhite;
+  static const Color surfaceContainerHigh = Color(0xFFF3EFE7);
+  static const Color surfaceContainerHighest = Color(0xFFEDE8DE);
 
   // ---- Text ----
-  static const Color textMain = Color(
-    0xFF111827,
-  ); // dark charcoal (green-black)
-  static const Color textSecondary = Color(0xFF6B7280);
-  static const Color textMuted = Color(0xFFA8B5B0); // muted gray-green
+  static const Color textMain = inkNavy;
+  static const Color textPrimary = inkNavy;
+  static const Color textSecondary = Color(0xFF5C6470);
+  static const Color textMuted = Color(0xFF7A808C);
+  static const Color onSurfaceVariant = Color(0xFF5F6772);
 
-  // ---- Border ----
-  static const Color border = Color(0xFFD9E7E1); // mint border
+  // ---- Border / divider ----
+  static const Color border = Color(0xFFDCD6C9);
+  static const Color divider = Color(0xFFE9E3D8);
+  static const Color disabled = Color(0xFFCFC9BD);
 
   // ---- Semantic ----
-  static const Color success = Color(0xFF05C976); // emerald green
-  static const Color warning = Color(0xFFD97706);
-  static const Color error = Color(0xFFDC2626);
-  static const Color info = Color(0xFF0284C7);
+  static const Color success = Color(0xFF3F7D5C);
+  static const Color warning = Color(0xFFB57A1F);
+  static const Color error = Color(0xFFB4453A);
+  static const Color info = Color(0xFF4F6F8C);
+
+  /// Tint lembut untuk chip status / banner.
+  static const Color successSurface = Color(0xFFEAF3ED);
+  static const Color warningSurface = Color(0xFFF8F0E1);
+  static const Color errorSurface = Color(0xFFF7EAE8);
+  static const Color infoSurface = Color(0xFFEAEFF5);
+
+  // ---- Dark mode surfaces (warm dark fallback) ----
+  static const Color darkBackground = Color(0xFF141719);
+  static const Color darkSurface = Color(0xFF1B1F21);
+  static const Color darkSurfaceHigh = Color(0xFF23282A);
+  static const Color darkSurfaceHighest = Color(0xFF2C3234);
+  static const Color darkTextPrimary = Color(0xFFF1EEE7);
+  static const Color darkTextSecondary = Color(0xFFC2C0B9);
+  static const Color darkBorder = Color(0xFF3A403E);
+  static const Color darkDivider = Color(0xFF303634);
 }
+
+/// Kontras teks (WCAG-style) — util ringan untuk warna di atas warna.
+Color contrastOn(Color background) =>
+    ThemeData.estimateBrightnessForColor(background) == Brightness.dark
+    ? Colors.white
+    : AppColors.inkNavy;

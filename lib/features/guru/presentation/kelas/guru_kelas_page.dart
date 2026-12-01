@@ -73,29 +73,19 @@ class _GuruKelasPageState extends ConsumerState<GuruKelasPage> {
                     ),
                     const SizedBox(height: AppSpacing.xs),
                   ],
-                  SizedBox(
-                    height: 48,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      children: [
-                        for (final entry in const [
-                          ('semua', 'Semua'),
-                          ('mengajar', 'Mengajar'),
-                          ('wali', 'Wali Kelas'),
-                        ])
-                          Padding(
-                            padding: const EdgeInsets.only(
-                              right: AppSpacing.xs,
-                            ),
-                            child: ChoiceChip(
-                              label: Text(entry.$2),
-                              selected: _filter == entry.$1,
-                              onSelected: (_) =>
-                                  setState(() => _filter = entry.$1),
-                            ),
-                          ),
-                      ],
-                    ),
+                  AppFilterChipBar(
+                    children: [
+                      for (final entry in const [
+                        ('semua', 'Semua'),
+                        ('mengajar', 'Mengajar'),
+                        ('wali', 'Wali Kelas'),
+                      ])
+                        ChoiceChip(
+                          label: Text(entry.$2),
+                          selected: _filter == entry.$1,
+                          onSelected: (_) => setState(() => _filter = entry.$1),
+                        ),
+                    ],
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   if (filtered.isEmpty)
@@ -126,68 +116,95 @@ class _KelasCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: AppSpacing.xs),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+      child: AppCard(
         onTap: () => context.push('/guru/kelas/${kelas.id}'),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Row(
-            children: [
-              CircleAvatar(
-                child: Text(
-                  kelas.nama.isEmpty ? '?' : kelas.nama[0].toUpperCase(),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: scheme.primaryContainer,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+              ),
+              child: Text(
+                kelas.nama.isEmpty ? '?' : kelas.nama[0].toUpperCase(),
+                style: textTheme.titleMedium?.copyWith(
+                  color: scheme.onPrimaryContainer,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      kelas.nama,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    Text(
-                      [
-                        if (kelas.tingkat != null) 'Tingkat ${kelas.tingkat}',
-                        if (kelas.jumlahSiswa != null)
-                          '${kelas.jumlahSiswa} siswa',
-                      ].join(' · '),
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                    if (kelas.mapel.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Wrap(
-                          spacing: 4,
-                          children: kelas.mapel
-                              .map(
-                                (m) => Chip(
-                                  label: Text(m.nama),
-                                  visualDensity: VisualDensity.compact,
-                                ),
-                              )
-                              .toList(),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (kelas.diajar) const StatusBadge(label: 'Mengajar'),
-                  if (kelas.diwali) ...[
-                    const SizedBox(height: 4),
-                    const StatusBadge(label: 'Wali'),
-                  ],
+                  Text(
+                    kelas.nama,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    [
+                      if (kelas.tingkat != null) 'Tingkat ${kelas.tingkat}',
+                      if (kelas.jumlahSiswa != null)
+                        '${kelas.jumlahSiswa} siswa',
+                    ].join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  if (kelas.mapel.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.xs),
+                      child: Wrap(
+                        spacing: AppSpacing.xxs,
+                        runSpacing: AppSpacing.xxs,
+                        children: kelas.mapel
+                            .map(
+                              (m) => Chip(
+                                label: Text(m.nama),
+                                visualDensity: VisualDensity.compact,
+                                padding: EdgeInsets.zero,
+                                labelPadding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.xs,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                      ),
+                    ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Wrap(
+                    spacing: AppSpacing.xxs,
+                    children: [
+                      if (kelas.diajar) const StatusBadge(label: 'Mengajar'),
+                      if (kelas.diwali) const StatusBadge(label: 'Wali'),
+                    ],
+                  ),
                 ],
               ),
-            ],
-          ),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: scheme.onSurfaceVariant,
+            ),
+          ],
         ),
       ),
     );

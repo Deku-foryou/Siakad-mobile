@@ -53,7 +53,7 @@ class ChildSwitcher extends ConsumerWidget {
             child: DropdownButton<int>(
               isExpanded: true,
               value: selectedId,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppSpacing.radius),
               isDense: true,
               icon: const Icon(Icons.expand_more_rounded),
               items: [

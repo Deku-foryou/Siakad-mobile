@@ -73,6 +73,32 @@ class GuruPenilaianDetailPage extends ConsumerWidget {
                   ),
                   const SizedBox(height: AppSpacing.md),
 
+                  // ---------------------------------- Aksi utama
+                  if (d.terkunci)
+                    const InfoCard(
+                      child: Text(
+                        'Nilai sudah terkunci (rapor difinalisasi). '
+                        'Anda tidak dapat mengubah nilai.',
+                      ),
+                    )
+                  else if (!d.konfigurasiValid)
+                    InfoCard(
+                      child: Text(
+                        'Konfigurasi bobot komponen belum valid '
+                        '(total harus 100%). Hubungi admin/superadmin untuk '
+                        'memperbaiki konfigurasi.',
+                        style: TextStyle(color: scheme.error),
+                      ),
+                    )
+                  else
+                    FilledButton.icon(
+                      onPressed: () =>
+                          context.push('/guru/penilaian/${d.id}/nilai'),
+                      icon: const Icon(Icons.edit_note_rounded),
+                      label: const Text('Input / Ubah Nilai'),
+                    ),
+                  const SizedBox(height: AppSpacing.lg),
+
                   // ---------------------------------- Komponen & bobot
                   const SectionHeader(title: 'Komponen Penilaian'),
                   InfoCard(
@@ -138,32 +164,6 @@ class GuruPenilaianDetailPage extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.lg),
-
-                  // ---------------------------------- Aksi
-                  if (d.terkunci)
-                    const InfoCard(
-                      child: Text(
-                        'Nilai sudah terkunci (rapor difinalisasi). '
-                        'Anda tidak dapat mengubah nilai.',
-                      ),
-                    )
-                  else if (!d.konfigurasiValid)
-                    InfoCard(
-                      child: Text(
-                        'Konfigurasi bobot komponen belum valid '
-                        '(total harus 100%). Hubungi admin/superadmin untuk '
-                        'memperbaiki konfigurasi.',
-                        style: TextStyle(color: scheme.error),
-                      ),
-                    )
-                  else
-                    FilledButton.icon(
-                      onPressed: () =>
-                          context.push('/guru/penilaian/${d.id}/nilai'),
-                      icon: const Icon(Icons.edit_note_rounded),
-                      label: const Text('Input / Ubah Nilai'),
-                    ),
                   const SizedBox(height: AppSpacing.lg),
                 ],
               ),

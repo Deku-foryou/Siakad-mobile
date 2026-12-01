@@ -126,10 +126,10 @@ class WaliNotifikasiPage extends ConsumerWidget {
                       ),
                       trailing: item.dibaca
                           ? null
-                          : const Icon(
+                          : Icon(
                               Icons.circle,
                               size: 10,
-                              color: Colors.blue,
+                              color: Theme.of(context).colorScheme.primary,
                             ),
                     ),
                   ),

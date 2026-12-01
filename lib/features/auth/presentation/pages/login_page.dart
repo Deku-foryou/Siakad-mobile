@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/constants/app_constants.dart';
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../core/constants/app_constants.dart';
+import '../../../../core/widgets/app_widgets.dart';
 import '../../application/auth_controller.dart';
 import '../../application/auth_state.dart';
+import '../widgets/auth_brand.dart';
 
 /// Halaman login. Fokus pada autentikasi dasar yang aman sesuai kontrak
 /// backend (`POST /auth/login`). Role ditentukan backend, bukan pengguna.
@@ -42,143 +44,81 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final auth = ref.watch(authStateProvider);
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
     final fieldErrors = _mergedFieldErrors(auth);
 
     return Scaffold(
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: AppSpacing.xl,
-            ),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: Form(
-                key: _formKey,
-                autovalidateMode: AutovalidateMode.onUserInteraction,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Icon(Icons.school_rounded, size: 56, color: scheme.primary),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      AppConstants.appName,
-                      textAlign: TextAlign.center,
-                      style: textTheme.headlineSmall,
-                    ),
-                    Text(
-                      AppConstants.appTagline,
-                      textAlign: TextAlign.center,
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    if (auth.notice != null) ...[
-                      _Banner(
-                        message: auth.notice!,
-                        color: scheme.primaryContainer,
-                        onColor: scheme.onPrimaryContainer,
-                        onDismiss: () =>
-                            ref.read(authStateProvider.notifier).clearNotice(),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                    ],
-                    if (auth.errorMessage != null) ...[
-                      _Banner(
-                        message: _errorWithFields(
-                          auth.errorMessage!,
-                          fieldErrors,
-                        ),
-                        color: scheme.errorContainer,
-                        onColor: scheme.onErrorContainer,
-                        onDismiss: () =>
-                            ref.read(authStateProvider.notifier).clearError(),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                    ],
-                    TextFormField(
-                      controller: _usernameController,
-                      textInputAction: TextInputAction.next,
-                      textCapitalization: TextCapitalization.none,
-                      keyboardType: TextInputType.text,
-                      autocorrect: false,
-                      enableSuggestions: false,
-                      autofillHints: const [AutofillHints.username],
-                      decoration: const InputDecoration(
-                        labelText: 'Username',
-                        prefixIcon: Icon(Icons.person_outline_rounded),
-                      ),
-                      validator: (value) {
-                        final v = (value ?? '').trim();
-                        if (v.isEmpty) return 'Username wajib diisi.';
-                        if (v.length > 30) {
-                          return 'Username maksimal 30 karakter.';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    TextFormField(
-                      controller: _passwordController,
-                      obscureText: _obscurePassword,
-                      textInputAction: TextInputAction.done,
-                      autocorrect: false,
-                      enableSuggestions: false,
-                      autofillHints: const [AutofillHints.password],
-                      decoration: InputDecoration(
-                        labelText: 'Password',
-                        prefixIcon: const Icon(Icons.lock_outline_rounded),
-                        suffixIcon: IconButton(
-                          tooltip: _obscurePassword
-                              ? 'Tampilkan password'
-                              : 'Sembunyikan password',
-                          icon: Icon(
-                            _obscurePassword
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final wide = constraints.maxWidth >= 900;
+            if (wide) {
+              return Row(
+                children: [
+                  const Expanded(flex: 5, child: _LoginAside()),
+                  Expanded(
+                    flex: 4,
+                    child: Center(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(AppSpacing.xxl),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            maxWidth: AppSpacing.formMaxWidth,
                           ),
-                          onPressed: () => setState(
-                            () => _obscurePassword = !_obscurePassword,
+                          child: _LoginForm(
+                            auth: auth,
+                            formKey: _formKey,
+                            usernameController: _usernameController,
+                            passwordController: _passwordController,
+                            obscurePassword: _obscurePassword,
+                            onTogglePassword: () => setState(
+                              () => _obscurePassword = !_obscurePassword,
+                            ),
+                            onSubmit: _submit,
+                            fieldErrors: fieldErrors,
                           ),
                         ),
                       ),
-                      onFieldSubmitted: (_) => _submit(),
-                      validator: (value) => (value ?? '').isEmpty
-                          ? 'Password wajib diisi.'
-                          : null,
                     ),
-                    const SizedBox(height: AppSpacing.lg),
-                    FilledButton(
-                      onPressed: auth.isSubmitting ? null : _submit,
-                      child: auth.isSubmitting
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Text('Masuk'),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Text(
-                      'Hanya untuk siswa, guru, dan wali murid.',
-                      textAlign: TextAlign.center,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
+                  ),
+                ],
+              );
+            }
+
+            return Center(
+              child: SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.xl,
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: AppSpacing.formMaxWidth,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const AuthBrand(compact: true),
+                      const SizedBox(height: AppSpacing.xl),
+                      _LoginForm(
+                        auth: auth,
+                        formKey: _formKey,
+                        usernameController: _usernameController,
+                        passwordController: _passwordController,
+                        obscurePassword: _obscurePassword,
+                        onTogglePassword: () => setState(
+                          () => _obscurePassword = !_obscurePassword,
+                        ),
+                        onSubmit: _submit,
+                        fieldErrors: fieldErrors,
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );
@@ -186,6 +126,157 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   Map<String, List<String>> _mergedFieldErrors(AuthState auth) =>
       auth.fieldErrors;
+}
+
+class _LoginForm extends ConsumerWidget {
+  const _LoginForm({
+    required this.auth,
+    required this.formKey,
+    required this.usernameController,
+    required this.passwordController,
+    required this.obscurePassword,
+    required this.onTogglePassword,
+    required this.onSubmit,
+    required this.fieldErrors,
+  });
+
+  final AuthState auth;
+  final GlobalKey<FormState> formKey;
+  final TextEditingController usernameController;
+  final TextEditingController passwordController;
+  final bool obscurePassword;
+  final VoidCallback onTogglePassword;
+  final Future<void> Function() onSubmit;
+  final Map<String, List<String>> fieldErrors;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Form(
+      key: formKey,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Masuk ke akun Anda',
+            style: textTheme.titleLarge?.copyWith(letterSpacing: -0.2),
+          ),
+          const SizedBox(height: AppSpacing.xxs),
+          Text(
+            'Gunakan akun yang diberikan sekolah.',
+            style: textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          if (auth.notice != null) ...[
+            AppBanner(
+              message: auth.notice!,
+              tone: BannerTone.info,
+              onDismiss: () =>
+                  ref.read(authStateProvider.notifier).clearNotice(),
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          if (auth.errorMessage != null) ...[
+            AppBanner(
+              message: _errorWithFields(auth.errorMessage!, fieldErrors),
+              tone: BannerTone.error,
+              onDismiss: () =>
+                  ref.read(authStateProvider.notifier).clearError(),
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          TextFormField(
+            controller: usernameController,
+            textInputAction: TextInputAction.next,
+            textCapitalization: TextCapitalization.none,
+            keyboardType: TextInputType.text,
+            autocorrect: false,
+            enableSuggestions: false,
+            autofillHints: const [AutofillHints.username],
+            decoration: const InputDecoration(
+              labelText: 'Username',
+              hintText: 'Masukkan username',
+              prefixIcon: Icon(Icons.person_outline_rounded),
+            ),
+            validator: (value) {
+              final v = (value ?? '').trim();
+              if (v.isEmpty) return 'Username wajib diisi.';
+              if (v.length > 30) {
+                return 'Username maksimal 30 karakter.';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: AppSpacing.md),
+          TextFormField(
+            controller: passwordController,
+            obscureText: obscurePassword,
+            textInputAction: TextInputAction.done,
+            autocorrect: false,
+            enableSuggestions: false,
+            autofillHints: const [AutofillHints.password],
+            decoration: InputDecoration(
+              labelText: 'Password',
+              hintText: 'Masukkan password',
+              prefixIcon: const Icon(Icons.lock_outline_rounded),
+              suffixIcon: IconButton(
+                tooltip: obscurePassword
+                    ? 'Tampilkan password'
+                    : 'Sembunyikan password',
+                icon: Icon(
+                  obscurePassword
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                ),
+                onPressed: onTogglePassword,
+              ),
+            ),
+            onFieldSubmitted: (_) => onSubmit(),
+            validator: (value) =>
+                (value ?? '').isEmpty ? 'Password wajib diisi.' : null,
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          FilledButton(
+            onPressed: auth.isSubmitting ? null : onSubmit,
+            child: auth.isSubmitting
+                ? SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: scheme.onPrimary,
+                    ),
+                  )
+                : const Text('Masuk'),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            'Hanya untuk siswa, guru, dan wali murid.',
+            textAlign: TextAlign.center,
+            style: textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Center(
+            child: Text(
+              '${AppConstants.appName} · ${AppConstants.appTagline}',
+              textAlign: TextAlign.center,
+              style: textTheme.labelSmall?.copyWith(
+                color: scheme.onSurfaceVariant.withValues(alpha: 0.8),
+                letterSpacing: 0.2,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   String _errorWithFields(String message, Map<String, List<String>> fields) {
     if (fields.isEmpty) return message;
@@ -198,44 +289,77 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 }
 
-class _Banner extends StatelessWidget {
-  const _Banner({
-    required this.message,
-    required this.color,
-    required this.onColor,
-    this.onDismiss,
-  });
-
-  final String message;
-  final Color color;
-  final Color onColor;
-  final VoidCallback? onDismiss;
+/// Panel brand lebar (tablet/desktop/web) — solid ink, tanpa gradient.
+class _LoginAside extends StatelessWidget {
+  const _LoginAside();
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(AppSpacing.radius),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Text(
-              message,
-              style: TextStyle(color: onColor, fontSize: 13),
-            ),
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return ColoredBox(
+      color: scheme.inverseSurface,
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.xxxl),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const AuthBrand(onDark: true),
+              const Spacer(),
+              Text(
+                'Satu ruang untuk akademik,\nabsensi, dan keuangan.',
+                style: textTheme.displaySmall?.copyWith(
+                  color: scheme.onInverseSurface,
+                  height: 1.2,
+                  letterSpacing: -0.6,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                'Pantau perkembangan belajar, kehadiran, dan administrasi '
+                'sekolah dalam satu aplikasi yang tenang dan terstruktur.',
+                style: textTheme.bodyMedium?.copyWith(
+                  color: scheme.onInverseSurface.withValues(alpha: 0.66),
+                  height: 1.6,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  for (final label in const ['Siswa', 'Guru', 'Wali Murid'])
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sm,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: scheme.onInverseSurface.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.radiusPill,
+                        ),
+                        border: Border.all(
+                          color: scheme.onInverseSurface.withValues(
+                            alpha: 0.14,
+                          ),
+                        ),
+                      ),
+                      child: Text(
+                        label,
+                        style: textTheme.labelSmall?.copyWith(
+                          color: scheme.onInverseSurface.withValues(
+                            alpha: 0.86,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
           ),
-          if (onDismiss != null)
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              tooltip: 'Tutup',
-              icon: Icon(Icons.close_rounded, size: 18, color: onColor),
-              onPressed: onDismiss,
-            ),
-        ],
+        ),
       ),
     );
   }

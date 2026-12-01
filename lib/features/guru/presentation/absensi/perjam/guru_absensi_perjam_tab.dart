@@ -170,7 +170,7 @@ class _PertemuanTile extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: AppSpacing.xs),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppSpacing.radius),
         onTap: canAbsen
             ? () => context.push('/guru/absensi/perjam/grid/${item.id}')
             : null,

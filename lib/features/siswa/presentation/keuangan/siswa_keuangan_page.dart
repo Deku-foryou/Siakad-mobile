@@ -38,147 +38,131 @@ class SiswaKeuanganPage extends ConsumerWidget {
       await tagNotifier.refresh();
     }
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Keuangan')),
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: refreshAll,
-          child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            children: [
-              // ---------------------------------- Ringkasan (K1)
-              _RingkasanCard(
-                ringkasan: ringkasan,
-                onRetry: () => ref.invalidate(ringkasanProvider),
-              ),
-              const SizedBox(height: AppSpacing.md),
+    return SafeArea(
+      child: RefreshIndicator(
+        onRefresh: refreshAll,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.gutter,
+            AppSpacing.lg,
+            AppSpacing.gutter,
+            AppSpacing.xxl,
+          ),
+          children: [
+            // ---------------------------------- Ringkasan (K1)
+            _RingkasanCard(
+              ringkasan: ringkasan,
+              onRetry: () => ref.invalidate(ringkasanProvider),
+            ),
+            const SizedBox(height: AppSpacing.md),
 
-              // ---------------------------------- Saldo (K4)
-              InfoCard(
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      backgroundColor: scheme.primaryContainer,
-                      child: Icon(
-                        Icons.account_balance_wallet_rounded,
-                        color: scheme.onPrimaryContainer,
-                      ),
+            // ---------------------------------- Saldo (K4)
+            AppCard(
+              child: Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: scheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
                     ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Saldo Tersedia',
-                            style: textTheme.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                          saldo.when(
-                            loading: () => const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                            error: (_, _) => TextButton(
-                              onPressed: () => ref.invalidate(saldoProvider),
-                              child: const Text('Gagal memuat — Coba lagi'),
-                            ),
-                            data: (value) => Text(
-                              Formatters.rupiah(value),
-                              style: textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                    child: Icon(
+                      Icons.account_balance_wallet_rounded,
+                      size: 20,
+                      color: scheme.onPrimaryContainer,
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-
-              // ---------------------------------- Tagihan (K2)
-              SectionHeader(
-                title: 'Tagihan Saya',
-                action: TextButton(
-                  onPressed: () => context.push('/siswa/pembayaran'),
-                  child: const Text('Riwayat Pembayaran'),
-                ),
-              ),
-              SizedBox(
-                height: 48,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  children: [
-                    for (final status in _statusFilters)
-                      Padding(
-                        padding: const EdgeInsets.only(right: AppSpacing.xs),
-                        child: FilterChip(
-                          label: Text(
-                            status == null
-                                ? 'Semua'
-                                : StatusBadge.labelOf(status),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Saldo Tersedia',
+                          style: textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
                           ),
-                          selected: tagNotifier.status == status,
-                          onSelected: (_) =>
-                              tagNotifier.applyFilter(status: status),
                         ),
-                      ),
-                  ],
-                ),
+                        const SizedBox(height: 2),
+                        saldo.when(
+                          loading: () => const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                          error: (_, _) => TextButton(
+                            onPressed: () => ref.invalidate(saldoProvider),
+                            child: const Text('Gagal memuat — Coba lagi'),
+                          ),
+                          data: (value) => Text(
+                            Formatters.rupiah(value),
+                            style: textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: AppSpacing.xs),
-              if (tagihan.items.isEmpty && tagihan.refreshing)
-                const Padding(
-                  padding: EdgeInsets.all(AppSpacing.lg),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else if (tagihan.error != null && tagihan.items.isEmpty)
-                AppErrorRetry(
-                  message: tagihan.error!,
-                  onRetry: () => tagNotifier.refresh(),
-                )
-              else if (tagihan.items.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(AppSpacing.lg),
-                  child: AppEmptyView(
-                    icon: Icons.receipt_long_outlined,
-                    title: 'Tidak Ada Tagihan',
-                    message: 'Belum ada tagihan pada filter ini.',
-                  ),
-                )
-              else ...[
-                for (final item in tagihan.items)
-                  _TagihanTile(
-                    item: item,
-                    onTap: () => context.push('/siswa/tagihan/${item.id}'),
-                  ),
-                if (tagihan.hasMore)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: AppSpacing.sm,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+
+            // ---------------------------------- Tagihan (K2)
+            SectionHeader(
+              title: 'Tagihan Saya',
+              action: TextButton(
+                onPressed: () => context.push('/siswa/pembayaran'),
+                child: const Text('Riwayat Pembayaran'),
+              ),
+            ),
+            AppFilterChipBar(
+              children: [
+                for (final status in _statusFilters)
+                  FilterChip(
+                    label: Text(
+                      status == null ? 'Semua' : StatusBadge.labelOf(status),
                     ),
-                    child: Center(
-                      child: OutlinedButton(
-                        onPressed: tagihan.busy ? null : tagNotifier.loadMore,
-                        child: tagihan.busy
-                            ? const SizedBox(
-                                height: 16,
-                                width: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Text('Muat Lebih Banyak'),
-                      ),
-                    ),
+                    selected: tagNotifier.status == status,
+                    onSelected: (_) => tagNotifier.applyFilter(status: status),
                   ),
               ],
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            if (tagihan.items.isEmpty && tagihan.refreshing)
+              const Padding(
+                padding: EdgeInsets.all(AppSpacing.lg),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (tagihan.error != null && tagihan.items.isEmpty)
+              AppErrorRetry(
+                message: tagihan.error!,
+                onRetry: () => tagNotifier.refresh(),
+              )
+            else if (tagihan.items.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(AppSpacing.lg),
+                child: AppEmptyView(
+                  icon: Icons.receipt_long_outlined,
+                  title: 'Tidak Ada Tagihan',
+                  message: 'Belum ada tagihan pada filter ini.',
+                ),
+              )
+            else ...[
+              for (final item in tagihan.items)
+                _TagihanTile(
+                  item: item,
+                  onTap: () => context.push('/siswa/tagihan/${item.id}'),
+                ),
+              if (tagihan.hasMore)
+                AppLoadMoreButton(
+                  onPressed: tagNotifier.loadMore,
+                  busy: tagihan.busy,
+                ),
             ],
-          ),
+          ],
         ),
       ),
     );
@@ -195,65 +179,89 @@ class _RingkasanCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    return Card(
+    return AppCard(
       color: scheme.primaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: ringkasan.when(
-          loading: () => const SizedBox(
-            height: 120,
-            child: Center(child: CircularProgressIndicator()),
-          ),
-          error: (error, _) => Column(
-            children: [
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                'Ringkasan keuangan tidak tersedia.',
-                style: textTheme.bodyMedium,
-                textAlign: TextAlign.center,
-              ),
-              TextButton(onPressed: onRetry, child: const Text('Coba Lagi')),
-            ],
-          ),
-          data: (data) {
-            final total = data.totalKewajiban;
-            final sisa = data.sisaKewajiban;
-            final progress = total > 0 ? (total - sisa) / total : 0.0;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Ringkasan Kewajiban',
-                  style: textTheme.bodySmall?.copyWith(
-                    color: scheme.onPrimaryContainer,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  Formatters.rupiah(data.sisaKewajiban),
-                  style: textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: scheme.onPrimaryContainer,
-                  ),
-                ),
-                Text(
-                  'sisa dari ${Formatters.rupiah(total)} · dibayar ${Formatters.rupiah(data.totalDibayar)}',
-                  style: textTheme.bodySmall?.copyWith(
-                    color: scheme.onPrimaryContainer,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: progress.clamp(0.0, 1.0),
-                    minHeight: 8,
-                  ),
-                ),
-              ],
-            );
-          },
+      borderColor: scheme.primary.withValues(alpha: 0.16),
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: ringkasan.when(
+        loading: () => const SizedBox(
+          height: 120,
+          child: Center(child: CircularProgressIndicator()),
         ),
+        error: (error, _) => Column(
+          children: [
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              'Ringkasan keuangan tidak tersedia.',
+              style: textTheme.bodyMedium?.copyWith(
+                color: scheme.onPrimaryContainer,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            TextButton(onPressed: onRetry, child: const Text('Coba Lagi')),
+          ],
+        ),
+        data: (data) {
+          final total = data.totalKewajiban;
+          final sisa = data.sisaKewajiban;
+          final progress = total > 0 ? (total - sisa) / total : 0.0;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                    ),
+                    child: Icon(
+                      Icons.receipt_long_rounded,
+                      size: 18,
+                      color: scheme.onPrimaryContainer,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      'Ringkasan Kewajiban',
+                      style: textTheme.titleSmall?.copyWith(
+                        color: scheme.onPrimaryContainer,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                Formatters.rupiah(sisa),
+                style: textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: scheme.onPrimaryContainer,
+                  letterSpacing: -0.4,
+                ),
+              ),
+              Text(
+                'sisa dari ${Formatters.rupiah(total)} · dibayar '
+                '${Formatters.rupiah(data.totalDibayar)}',
+                style: textTheme.bodySmall?.copyWith(
+                  color: scheme.onPrimaryContainer.withValues(alpha: 0.76),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+                child: LinearProgressIndicator(
+                  value: progress.clamp(0.0, 1.0),
+                  minHeight: 8,
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -267,31 +275,69 @@ class _TagihanTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    return Card(
-      margin: const EdgeInsets.only(bottom: AppSpacing.xs),
-      child: ListTile(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+      child: AppCard(
         onTap: onTap,
-        title: Text(item.nama, style: textTheme.titleSmall),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
+        child: Row(
           children: [
-            Text(
-              [
-                if (item.jatuhTempo != null)
-                  'Jatuh tempo ${Formatters.tanggalPanjang(item.jatuhTempo)}',
-                'Sisa ${Formatters.rupiah(item.sisa)}',
-              ].join('\n'),
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: scheme.primaryContainer,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+              ),
+              child: Icon(
+                Icons.receipt_long_outlined,
+                size: 19,
+                color: scheme.onPrimaryContainer,
+              ),
             ),
-            const SizedBox(height: 6),
-            StatusBadge(
-              label: StatusBadge.labelOf(item.status),
-              color: StatusBadge.forStatus(item.status),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.nama,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    [
+                      if (item.jatuhTempo != null)
+                        'Jatuh tempo ${Formatters.tanggalPanjang(item.jatuhTempo)}',
+                      'Sisa ${Formatters.rupiah(item.sisa)}',
+                    ].join(' · '),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  StatusBadge(
+                    label: StatusBadge.labelOf(item.status),
+                    color: StatusBadge.forStatus(item.status),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: scheme.onSurfaceVariant,
             ),
           ],
         ),
-        isThreeLine: true,
       ),
     );
   }

@@ -61,7 +61,7 @@ class _GuruPenilaianPageState extends ConsumerState<GuruPenilaianPage> {
                       prefixIcon: const Icon(Icons.search_rounded),
                       isDense: true,
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(AppSpacing.radius),
                       ),
                     ),
                   ),
@@ -99,7 +99,7 @@ class _PenugasanCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: AppSpacing.xs),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppSpacing.radius),
         onTap: () => context.push('/guru/penilaian/${penugasan.id}'),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
