@@ -36,14 +36,4 @@ class AuthUser {
           JsonCast.boolOrNull(json['wajib_ganti_password']) ?? false,
     );
   }
-
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'name': name,
-    'username': username,
-    'email': email,
-    'level': level,
-    'status_akun': statusAkun,
-    'wajib_ganti_password': wajibGantiPassword,
-  };
 }

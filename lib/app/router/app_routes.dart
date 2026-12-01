@@ -14,8 +14,6 @@ class AppRoutes {
   static const String siswaRapor = '/siswa/rapor';
   static const String siswaRaporDetailPath =
       '/siswa/rapor/:semesterId/:kelasId';
-  static const String siswaRaporDetail =
-      '/siswa/rapor/:semesterId/:kelasId'; // kompatibilitas lama
   static const String siswaPengumuman = '/siswa/pengumuman';
   static const String siswaPengumumanDetail = '/siswa/pengumuman/:id';
   static const String siswaNotifikasi = '/siswa/notifikasi';
@@ -76,9 +74,6 @@ class AppRoutes {
     }
     return null;
   }
-
-  /// Kompatibilitas mundur untuk test lama.
-  static String? roleByArea(String location) => _roleByArea[location];
 
   /// Path home untuk role mobile tertentu; null bila role tidak dikenal.
   static String? homeForRole(String? role) {
