@@ -218,14 +218,17 @@ class WaliNotifikasiNotifier extends Notifier<PagedState<NotifikasiItem>> {
     state = state.copyWith(refreshing: true, clearError: true);
     try {
       final result = await fetchPage(1);
+      if (!ref.mounted) return;
       state = PagedState<NotifikasiItem>(
         items: result.items,
         meta: result.meta,
         page: 1,
       );
     } on ApiException catch (e) {
+      if (!ref.mounted) return;
       state = state.copyWith(refreshing: false, busy: false, error: e.message);
     } catch (_) {
+      if (!ref.mounted) return;
       state = state.copyWith(
         refreshing: false,
         busy: false,
@@ -240,6 +243,7 @@ class WaliNotifikasiNotifier extends Notifier<PagedState<NotifikasiItem>> {
     try {
       final next = state.page + 1;
       final result = await fetchPage(next);
+      if (!ref.mounted) return;
       state = state.copyWith(
         items: [...state.items, ...result.items],
         meta: result.meta,
@@ -247,8 +251,10 @@ class WaliNotifikasiNotifier extends Notifier<PagedState<NotifikasiItem>> {
         busy: false,
       );
     } on ApiException catch (e) {
+      if (!ref.mounted) return;
       state = state.copyWith(busy: false, error: e.message);
     } catch (_) {
+      if (!ref.mounted) return;
       state = state.copyWith(
         busy: false,
         error: 'Terjadi kesalahan. Silakan coba lagi.',

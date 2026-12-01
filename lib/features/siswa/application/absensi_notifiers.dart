@@ -94,6 +94,7 @@ abstract class _AbsensiNotifier<Item> extends Notifier<AbsensiListState<Item>> {
     state = state.copyWith(refreshing: true, clearError: true);
     try {
       final r = await fetch(1);
+      if (!ref.mounted) return;
       state = AbsensiListState<Item>(
         items: r.items,
         rekap: r.rekap,
@@ -103,7 +104,8 @@ abstract class _AbsensiNotifier<Item> extends Notifier<AbsensiListState<Item>> {
         sampai: state.sampai,
         status: state.status,
       );
-    } on Object catch (e) {
+    } catch (e) {
+      if (!ref.mounted) return;
       state = state.copyWith(refreshing: false, busy: false, error: _msg(e));
     }
   }
@@ -114,6 +116,7 @@ abstract class _AbsensiNotifier<Item> extends Notifier<AbsensiListState<Item>> {
     try {
       final next = state.page + 1;
       final r = await fetch(next);
+      if (!ref.mounted) return;
       state = state.copyWith(
         items: [...state.items, ...r.items],
         rekap: r.rekap ?? state.rekap,
@@ -122,7 +125,8 @@ abstract class _AbsensiNotifier<Item> extends Notifier<AbsensiListState<Item>> {
         page: next,
         busy: false,
       );
-    } on Object catch (e) {
+    } catch (e) {
+      if (!ref.mounted) return;
       state = state.copyWith(busy: false, error: _msg(e));
     }
   }

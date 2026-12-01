@@ -93,6 +93,7 @@ abstract class _WaliAbsensiNotifier<Item>
     state = state.copyWith(refreshing: true, clearError: true);
     try {
       final r = await fetch(1);
+      if (!ref.mounted) return;
       state = WaliAbsensiListState<Item>(
         items: r.items,
         rekap: r.rekap,
@@ -102,7 +103,8 @@ abstract class _WaliAbsensiNotifier<Item>
         sampai: state.sampai,
         status: state.status,
       );
-    } on Object catch (e) {
+    } catch (e) {
+      if (!ref.mounted) return;
       state = state.copyWith(refreshing: false, busy: false, error: _msg(e));
     }
   }
@@ -113,6 +115,7 @@ abstract class _WaliAbsensiNotifier<Item>
     try {
       final next = state.page + 1;
       final r = await fetch(next);
+      if (!ref.mounted) return;
       state = state.copyWith(
         items: [...state.items, ...r.items],
         rekap: r.rekap ?? state.rekap,
@@ -121,7 +124,8 @@ abstract class _WaliAbsensiNotifier<Item>
         page: next,
         busy: false,
       );
-    } on Object catch (e) {
+    } catch (e) {
+      if (!ref.mounted) return;
       state = state.copyWith(busy: false, error: _msg(e));
     }
   }
