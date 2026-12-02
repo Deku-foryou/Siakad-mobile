@@ -10,6 +10,7 @@ class AppRoutes {
   static const String siswa = '/siswa';
   static const String siswaJadwal = '/siswa/jadwal';
   static const String siswaAbsensi = '/siswa/absensi';
+  static const String siswaKelas = '/siswa/kelas';
   static const String siswaNilai = '/siswa/nilai';
   static const String siswaRapor = '/siswa/rapor';
   static const String siswaRaporDetailPath =
@@ -32,6 +33,7 @@ class AppRoutes {
   static const String guruNilaiInput = '/guru/penilaian/:penugasanId/nilai';
   static const String guruAbsensiHarianGrid =
       '/guru/absensi/harian/grid/:kelasId';
+  static const String guruPengajuanIzin = '/guru/pengajuan-izin';
   static const String guruAbsensiHarianDetail = '/guru/absensi/harian/:id';
   static const String guruAbsensiHarianEdit = '/guru/absensi/harian/:id/edit';
   static const String guruPerjamGrid = '/guru/absensi/perjam/grid/:pertemuanId';

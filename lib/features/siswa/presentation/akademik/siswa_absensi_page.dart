@@ -9,6 +9,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_empty_view.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../application/absensi_notifiers.dart';
+import 'pengajuan_izin_section.dart';
 import '../../data/models/absensi.dart';
 
 /// Absensi siswa (read-only): Harian · Periode · Per Jam.
@@ -20,8 +21,10 @@ class SiswaAbsensiPage extends StatelessWidget {
     return DefaultTabController(
       length: 3,
       child: Scaffold(
+        // Pengajuan izin/sakit via action; tidak mengubah tinggi/struktur tab.
         appBar: AppBar(
           title: const Text('Absensi Saya'),
+          actions: const [PengajuanIzinAction()],
           bottom: const TabBar(
             tabs: [
               Tab(text: 'Harian'),

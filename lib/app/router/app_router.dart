@@ -25,6 +25,8 @@ import '../../features/guru/presentation/notifikasi/guru_notifikasi_page.dart';
 import '../../features/guru/presentation/penilaian/guru_nilai_input_page.dart';
 import '../../features/guru/presentation/penilaian/guru_penilaian_detail_page.dart';
 import '../../features/siswa/presentation/akademik/siswa_absensi_page.dart';
+import '../../features/siswa/presentation/akademik/pengajuan_izin_wali_page.dart';
+import '../../features/siswa/presentation/akademik/siswa_kelas_page.dart';
 import '../../features/siswa/presentation/akademik/siswa_jadwal_page.dart';
 import '../../features/siswa/presentation/akademik/siswa_nilai_page.dart';
 import '../../features/siswa/presentation/akademik/siswa_rapor_detail_page.dart';
@@ -161,6 +163,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.siswaAbsensi,
         name: 'siswa-absensi',
         builder: (context, state) => const SiswaAbsensiPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.siswaKelas,
+        name: 'siswa-kelas',
+        builder: (context, state) => const SiswaKelasPage(),
       ),
       GoRoute(
         path: AppRoutes.siswaNilai,
@@ -300,6 +307,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           if (id == null) return const _InvalidParameterPage();
           return GuruNilaiInputPage(penugasanId: id);
         },
+      ),
+      GoRoute(
+        path: AppRoutes.guruPengajuanIzin,
+        name: 'guru-pengajuan-izin',
+        builder: (context, state) => const PengajuanIzinWaliPage(),
       ),
       GoRoute(
         path: AppRoutes.guruAbsensiHarianGrid,
