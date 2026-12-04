@@ -59,10 +59,11 @@ class WaliKeuanganRepository {
     return meta == null ? null : PageMeta.fromJson(meta);
   }
 
-  Future<RingkasanKeuangan> ringkasan(int siswaId) => _guard(() async {
+  Future<RingkasanKeuangan> ringkasan(int siswaId, {CancelToken? cancelToken}) => _guard(() async {
     final response = await _dio.get<dynamic>(
       '/keuangan/ringkasan',
       queryParameters: _params({'siswa_id': siswaId}),
+      cancelToken: cancelToken,
     );
     return RingkasanKeuangan.fromJson(ApiEnvelope.dataObject(response));
   });
@@ -72,6 +73,7 @@ class WaliKeuanganRepository {
     String? status,
     int page = 1,
     int perPage = 15,
+    CancelToken? cancelToken,
   }) => _guard(() async {
     final response = await _dio.get<dynamic>(
       '/keuangan/tagihan',
@@ -81,6 +83,7 @@ class WaliKeuanganRepository {
         'per_page': perPage,
         'page': page,
       }),
+      cancelToken: cancelToken,
     );
     final body = response.data;
     final raw = body is Map ? body['data'] : null;
@@ -90,18 +93,20 @@ class WaliKeuanganRepository {
     );
   });
 
-  Future<Tagihan> tagihanDetail(int siswaId, int id) => _guard(() async {
+  Future<Tagihan> tagihanDetail(int siswaId, int id, {CancelToken? cancelToken}) => _guard(() async {
     final response = await _dio.get<dynamic>(
       '/keuangan/tagihan/$id',
       queryParameters: _params({'siswa_id': siswaId}),
+      cancelToken: cancelToken,
     );
     return Tagihan.fromJson(ApiEnvelope.dataObject(response));
   });
 
-  Future<num> saldo(int siswaId) => _guard(() async {
+  Future<num> saldo(int siswaId, {CancelToken? cancelToken}) => _guard(() async {
     final response = await _dio.get<dynamic>(
       '/keuangan/saldo',
       queryParameters: _params({'siswa_id': siswaId}),
+      cancelToken: cancelToken,
     );
     final data = ApiEnvelope.dataObject(response);
     final raw = data['saldo'];
@@ -112,6 +117,7 @@ class WaliKeuanganRepository {
     int siswaId, {
     int page = 1,
     int perPage = 15,
+    CancelToken? cancelToken,
   }) => _guard(() async {
     final response = await _dio.get<dynamic>(
       '/keuangan/pembayaran',
@@ -120,6 +126,7 @@ class WaliKeuanganRepository {
         'per_page': perPage,
         'page': page,
       }),
+      cancelToken: cancelToken,
     );
     final body = response.data;
     final raw = body is Map ? body['data'] : null;
@@ -129,10 +136,11 @@ class WaliKeuanganRepository {
     );
   });
 
-  Future<Pembayaran> pembayaranDetail(int siswaId, int id) => _guard(() async {
+  Future<Pembayaran> pembayaranDetail(int siswaId, int id, {CancelToken? cancelToken}) => _guard(() async {
     final response = await _dio.get<dynamic>(
       '/keuangan/pembayaran/$id',
       queryParameters: _params({'siswa_id': siswaId}),
+      cancelToken: cancelToken,
     );
     return Pembayaran.fromJson(ApiEnvelope.dataObject(response));
   });
@@ -152,10 +160,11 @@ class WaliKeuanganRepository {
   });
 
   /// Status attempt terkini dari server (sumber kebenaran transaksi).
-  Future<PaymentAttempt> attemptStatus(int siswaId, int id) => _guard(() async {
+  Future<PaymentAttempt> attemptStatus(int siswaId, int id, {CancelToken? cancelToken}) => _guard(() async {
     final response = await _dio.get<dynamic>(
       '/keuangan/pembayaran/attempts/$id',
       queryParameters: _params({'siswa_id': siswaId}),
+      cancelToken: cancelToken,
     );
     return PaymentAttempt.fromJson(ApiEnvelope.dataObject(response));
   });
@@ -173,11 +182,12 @@ class WaliKeuanganRepository {
   Future<DokumenResult> unduhDokumenRefund(int dokumenId) =>
       _downloadDokumen('/keuangan/refund/dokumen/$dokumenId');
 
-  Future<DokumenResult> _downloadDokumen(String path) async {
+  Future<DokumenResult> _downloadDokumen(String path, {CancelToken? cancelToken}) async {
     try {
       final response = await _dio.get<List<int>>(
         path,
         options: Options(responseType: ResponseType.bytes),
+        cancelToken: cancelToken,
       );
       final bytes = response.data ?? <int>[];
       final contentDisposition =

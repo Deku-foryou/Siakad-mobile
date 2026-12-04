@@ -1,4 +1,8 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/errors/api_exception.dart';
 
 import '../../../shared/application/paged_notifier.dart';
 import '../../../shared/data/paged_state.dart';
@@ -18,17 +22,30 @@ final guruRepositoryProvider = Provider<GuruRepository>(
 
 // ------------------------------------------------------- One-shot providers
 
-final guruProfilProvider = FutureProvider.autoDispose<GuruProfil>(
-  (ref) => ref.watch(guruRepositoryProvider).profil(),
-);
 
-final guruBerandaProvider = FutureProvider.autoDispose<GuruBeranda>(
-  (ref) => ref.watch(guruRepositoryProvider).beranda(),
-);
+Future<T> _cancelSafe<T>(Future<T> future) async {
+  try { return await future; }
+  on ApiException catch (e) { if (e.kind == ApiErrorKind.cancelled) return Completer<T>().future; rethrow; }
+  on DioException catch (e) { if (e.type == DioExceptionType.cancel) return Completer<T>().future; rethrow; }
+}
 
-final guruKelasListProvider = FutureProvider.autoDispose<KelasListResponse>(
-  (ref) => ref.watch(guruRepositoryProvider).kelas(),
-);
+final guruProfilProvider = FutureProvider.autoDispose<GuruProfil>((ref) {
+  final token = CancelToken();
+  ref.onDispose(() { if (!token.isCancelled) token.cancel('disposed'); });
+  return _cancelSafe(ref.watch(guruRepositoryProvider).profil(cancelToken: token),);
+});
+
+final guruBerandaProvider = FutureProvider.autoDispose<GuruBeranda>((ref) {
+  final token = CancelToken();
+  ref.onDispose(() { if (!token.isCancelled) token.cancel('disposed'); });
+  return _cancelSafe(ref.watch(guruRepositoryProvider).beranda(cancelToken: token),);
+});
+
+final guruKelasListProvider = FutureProvider.autoDispose<KelasListResponse>((ref) {
+  final token = CancelToken();
+  ref.onDispose(() { if (!token.isCancelled) token.cancel('disposed'); });
+  return _cancelSafe(ref.watch(guruRepositoryProvider).kelas(cancelToken: token),);
+});
 
 final guruKelasDetailProvider = FutureProvider.autoDispose
     .family<KelasRingkas, int>(
@@ -40,9 +57,11 @@ final guruKelasSiswaProvider = FutureProvider.autoDispose
       (ref, id) => ref.watch(guruRepositoryProvider).kelasSiswa(id),
     );
 
-final guruPenugasanListProvider = FutureProvider.autoDispose<List<Penugasan>>(
-  (ref) => ref.watch(guruRepositoryProvider).penugasan(),
-);
+final guruPenugasanListProvider = FutureProvider.autoDispose<List<Penugasan>>((ref) {
+  final token = CancelToken();
+  ref.onDispose(() { if (!token.isCancelled) token.cancel('disposed'); });
+  return _cancelSafe(ref.watch(guruRepositoryProvider).penugasan(cancelToken: token),);
+});
 
 final guruPenugasanDetailProvider = FutureProvider.autoDispose
     .family<PenugasanDetail, int>(
@@ -63,9 +82,11 @@ final guruJadwalProvider = FutureProvider.autoDispose
     );
 
 final guruJadwalHariIniProvider =
-    FutureProvider.autoDispose<JadwalGuruResponse>(
-      (ref) => ref.watch(guruRepositoryProvider).jadwalHariIni(),
-    );
+    FutureProvider.autoDispose<JadwalGuruResponse>((ref) {
+  final token = CancelToken();
+  ref.onDispose(() { if (!token.isCancelled) token.cancel('disposed'); });
+  return _cancelSafe(ref.watch(guruRepositoryProvider).jadwalHariIni(cancelToken: token),);
+});
 
 final guruJadwalDetailProvider = FutureProvider.autoDispose
     .family<JadwalGuruItem, int>(
@@ -96,9 +117,11 @@ final guruAbsensiHarianDetailProvider = FutureProvider.autoDispose
       (ref, id) => ref.watch(guruRepositoryProvider).absensiHarianDetail(id),
     );
 
-final guruUnreadCountProvider = FutureProvider.autoDispose<int>(
-  (ref) => ref.watch(guruRepositoryProvider).unreadCount(),
-);
+final guruUnreadCountProvider = FutureProvider.autoDispose<int>((ref) {
+  final token = CancelToken();
+  ref.onDispose(() { if (!token.isCancelled) token.cancel('disposed'); });
+  return _cancelSafe(ref.watch(guruRepositoryProvider).unreadCount(cancelToken: token),);
+});
 
 final guruNotifikasiDetailProvider = FutureProvider.autoDispose
     .family<NotifikasiItem, int>(
@@ -135,15 +158,18 @@ class GuruAbsensiHarianNotifier extends PagedNotifier<GuruAbsensiHarianItem> {
   }
 
   @override
-  Future<PagedResult<GuruAbsensiHarianItem>> fetchPage(int page) => ref
-      .read(guruRepositoryProvider)
-      .absensiHarian(
-        dari: dari,
-        sampai: sampai,
-        status: status,
-        kelasId: kelasId,
-        page: page,
-      );
+  Future<PagedResult<GuruAbsensiHarianItem>> fetchPage(
+    int page, {
+    CancelToken? cancelToken,
+  }) =>
+      ref.read(guruRepositoryProvider).absensiHarian(
+            dari: dari,
+            sampai: sampai,
+            status: status,
+            kelasId: kelasId,
+            page: page,
+            cancelToken: cancelToken,
+          );
 }
 
 final guruAbsensiHarianProvider =
@@ -172,15 +198,18 @@ class GuruAbsensiPerjamNotifier extends PagedNotifier<GuruAbsensiPerjamItem> {
   }
 
   @override
-  Future<PagedResult<GuruAbsensiPerjamItem>> fetchPage(int page) => ref
-      .read(guruRepositoryProvider)
-      .absensiPerjam(
-        dari: dari,
-        sampai: sampai,
-        status: status,
-        kelasId: kelasId,
-        page: page,
-      );
+  Future<PagedResult<GuruAbsensiPerjamItem>> fetchPage(
+    int page, {
+    CancelToken? cancelToken,
+  }) =>
+      ref.read(guruRepositoryProvider).absensiPerjam(
+            dari: dari,
+            sampai: sampai,
+            status: status,
+            kelasId: kelasId,
+            page: page,
+            cancelToken: cancelToken,
+          );
 }
 
 final guruAbsensiPerjamProvider =
@@ -198,10 +227,14 @@ class GuruNotifikasiNotifier extends PagedNotifier<NotifikasiItem> {
   }
 
   @override
-  Future<PagedResult<NotifikasiItem>> fetchPage(int page) => ref
-      .read(guruRepositoryProvider)
-      .notifikasi(status: status, page: page)
-      .then((r) => PagedResult(items: r.items, meta: r.meta));
+  Future<PagedResult<NotifikasiItem>> fetchPage(
+    int page, {
+    CancelToken? cancelToken,
+  }) =>
+      ref
+          .read(guruRepositoryProvider)
+          .notifikasi(status: status, page: page, cancelToken: cancelToken)
+          .then((r) => PagedResult(items: r.items, meta: r.meta));
 }
 
 final guruNotifikasiProvider =

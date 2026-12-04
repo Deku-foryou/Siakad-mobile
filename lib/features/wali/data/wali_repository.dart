@@ -53,24 +53,24 @@ class WaliRepository {
 
   // ---------------- A. Akun & relasi ----------------
 
-  Future<ProfilWali> profil() => _guard(() async {
+  Future<ProfilWali> profil({CancelToken? cancelToken}) => _guard(() async {
     final response = await _dio.get<dynamic>('/wali/profil');
     return ProfilWali.fromJson(ApiEnvelope.dataObject(response));
   });
 
-  Future<BerandaWali> beranda() => _guard(() async {
+  Future<BerandaWali> beranda({CancelToken? cancelToken}) => _guard(() async {
     final response = await _dio.get<dynamic>('/wali/beranda');
     return BerandaWali.fromJson(ApiEnvelope.dataObject(response));
   });
 
   /// Seluruh relasi milik wali (semua status: pending/verified/rejected/terminated).
-  Future<AnakListResponse> anak() => _guard(() async {
+  Future<AnakListResponse> anak({CancelToken? cancelToken}) => _guard(() async {
     final response = await _dio.get<dynamic>('/wali/anak');
     return AnakListResponse.fromJson(ApiEnvelope.dataObject(response));
   });
 
   /// Detail relasi 1 anak (+histori). 404 `ANAK_NOT_FOUND` bila bukan milik wali.
-  Future<AnakDetail> anakDetail(int siswaId) => _guard(() async {
+  Future<AnakDetail> anakDetail(int siswaId, {CancelToken? cancelToken}) => _guard(() async {
     final response = await _dio.get<dynamic>('/wali/anak/$siswaId');
     return AnakDetail.fromJson(ApiEnvelope.dataObject(response));
   });
@@ -78,7 +78,7 @@ class WaliRepository {
   // ---------------- B. Akademik anak ----------------
 
   /// Beranda anak (identik portal siswa). 403 bila relasi tidak verified.
-  Future<BerandaSiswa> anakBeranda(int siswaId) => _guard(() async {
+  Future<BerandaSiswa> anakBeranda(int siswaId, {CancelToken? cancelToken}) => _guard(() async {
     final response = await _dio.get<dynamic>('/wali/anak/$siswaId/beranda');
     return BerandaSiswa.fromJson(ApiEnvelope.dataObject(response));
   });
@@ -88,17 +88,20 @@ class WaliRepository {
     int siswaId, {
     String? tanggal,
     int? hari,
+    CancelToken? cancelToken,
   }) => _guard(() async {
     final response = await _dio.get<dynamic>(
       '/wali/anak/$siswaId/jadwal',
       queryParameters: _params({'tanggal': tanggal, 'hari': hari}),
+      cancelToken: cancelToken,
     );
     return JadwalResponse.fromJson(ApiEnvelope.dataObject(response));
   });
 
-  Future<JadwalResponse> anakJadwalHariIni(int siswaId) => _guard(() async {
+  Future<JadwalResponse> anakJadwalHariIni(int siswaId, {CancelToken? cancelToken}) => _guard(() async {
     final response = await _dio.get<dynamic>(
       '/wali/anak/$siswaId/jadwal/hari-ini',
+      cancelToken: cancelToken,
     );
     return JadwalResponse.fromJson(ApiEnvelope.dataObject(response));
   });
@@ -110,6 +113,7 @@ class WaliRepository {
     String? status,
     int page = 1,
     int perPage = 15,
+    CancelToken? cancelToken,
   }) => _guard(() async {
     final response = await _dio.get<dynamic>(
       '/wali/anak/$siswaId/absensi/harian',
@@ -120,6 +124,7 @@ class WaliRepository {
         'page': page,
         'per_page': perPage,
       }),
+      cancelToken: cancelToken,
     );
     return AbsensiHarianResponse.fromJson(
       ApiEnvelope.dataObject(response),
@@ -134,6 +139,7 @@ class WaliRepository {
     String? status,
     int page = 1,
     int perPage = 15,
+    CancelToken? cancelToken,
   }) => _guard(() async {
     final response = await _dio.get<dynamic>(
       '/wali/anak/$siswaId/absensi/periode',
@@ -144,6 +150,7 @@ class WaliRepository {
         'page': page,
         'per_page': perPage,
       }),
+      cancelToken: cancelToken,
     );
     return AbsensiPeriodeResponse.fromJson(
       ApiEnvelope.dataObject(response),
@@ -158,6 +165,7 @@ class WaliRepository {
     String? status,
     int page = 1,
     int perPage = 15,
+    CancelToken? cancelToken,
   }) => _guard(() async {
     final response = await _dio.get<dynamic>(
       '/wali/anak/$siswaId/absensi/perjam',
@@ -168,6 +176,7 @@ class WaliRepository {
         'page': page,
         'per_page': perPage,
       }),
+      cancelToken: cancelToken,
     );
     return AbsensiPerjamResponse.fromJson(
       ApiEnvelope.dataObject(response),
@@ -181,6 +190,7 @@ class WaliRepository {
     int siswaId, {
     int? semesterId,
     int? kelasId,
+    CancelToken? cancelToken,
   }) => _guard(() async {
     final response = await _dio.get<dynamic>(
       '/wali/anak/$siswaId/nilai',
@@ -188,6 +198,7 @@ class WaliRepository {
         'semester_id': semesterId,
         'kelas_id': kelasId,
       }),
+      cancelToken: cancelToken,
     );
     final data = ApiEnvelope.dataObject(response);
     final rapor = data['rapor'];
@@ -198,7 +209,7 @@ class WaliRepository {
         .toList();
   });
 
-  Future<List<RaporEntry>> anakRapor(int siswaId) => _guard(() async {
+  Future<List<RaporEntry>> anakRapor(int siswaId, {CancelToken? cancelToken}) => _guard(() async {
     final response = await _dio.get<dynamic>('/wali/anak/$siswaId/rapor');
     final data = ApiEnvelope.dataObject(response);
     final rapor = data['rapor'];
@@ -214,9 +225,11 @@ class WaliRepository {
     required int siswaId,
     required int semesterId,
     required int kelasId,
+    CancelToken? cancelToken,
   }) => _guard(() async {
     final response = await _dio.get<dynamic>(
       '/wali/anak/$siswaId/rapor/$semesterId/$kelasId',
+      cancelToken: cancelToken,
     );
     return RaporDetail.fromJson(ApiEnvelope.dataObject(response));
   });
@@ -228,6 +241,7 @@ class WaliRepository {
     String? jenis,
     int page = 1,
     int perPage = 15,
+    CancelToken? cancelToken,
   }) => _guard(() async {
     final response = await _dio.get<dynamic>(
       '/wali/notifikasi',
@@ -237,6 +251,7 @@ class WaliRepository {
         'page': page,
         'per_page': perPage,
       }),
+      cancelToken: cancelToken,
     );
     return NotifikasiListResponse.fromJson(
       ApiEnvelope.dataObject(response),
@@ -244,23 +259,23 @@ class WaliRepository {
     );
   });
 
-  Future<int> unreadCount() => _guard(() async {
-    final response = await _dio.get<dynamic>('/wali/notifikasi/unread-count');
+  Future<int> unreadCount({CancelToken? cancelToken}) => _guard(() async {
+    final response = await _dio.get<dynamic>('/wali/notifikasi/unread-count', cancelToken: cancelToken);
     final data = ApiEnvelope.dataObject(response);
     return JsonCast.intOrNull(data['belum_dibaca']) ?? 0;
   });
 
-  Future<NotifikasiItem> notifikasiDetail(int id) => _guard(() async {
+  Future<NotifikasiItem> notifikasiDetail(int id, {CancelToken? cancelToken}) => _guard(() async {
     final response = await _dio.get<dynamic>('/wali/notifikasi/$id');
     return NotifikasiItem.fromJson(ApiEnvelope.dataObject(response));
   });
 
   /// Tandai satu notifikasi dibaca. UI tidak optimistic.
-  Future<void> markRead(int id) => _guard(() async {
+  Future<void> markRead(int id, {CancelToken? cancelToken}) => _guard(() async {
     await _dio.patch<dynamic>('/wali/notifikasi/$id/read');
   });
 
-  Future<TandaiSemuaDibacaResult> markAllRead() => _guard(() async {
+  Future<TandaiSemuaDibacaResult> markAllRead({CancelToken? cancelToken}) => _guard(() async {
     final response = await _dio.patch<dynamic>('/wali/notifikasi/read-all');
     final data = ApiEnvelope.dataObject(response);
     return TandaiSemuaDibacaResult(

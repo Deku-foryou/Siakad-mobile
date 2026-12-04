@@ -59,7 +59,7 @@ class ErrorMapper {
         );
       case DioExceptionType.cancel:
         return const ApiException(
-          kind: ApiErrorKind.unknown,
+          kind: ApiErrorKind.cancelled,
           message: 'Permintaan dibatalkan.',
         );
       case DioExceptionType.badResponse:

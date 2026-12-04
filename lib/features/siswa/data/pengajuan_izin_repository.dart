@@ -54,12 +54,14 @@ class PengajuanIzinRepository {
     String? status,
     int page = 1,
     int perPage = 15,
+    CancelToken? cancelToken,
   }) => _guard(() async {
     final params = <String, dynamic>{'page': page, 'per_page': perPage};
     if (status != null && status.isNotEmpty) params['status'] = status;
     final response = await _dio.get<dynamic>(
       '/siswa/pengajuan-izin',
       queryParameters: params,
+      cancelToken: cancelToken,
     );
     final data = response.data;
     final list = (data is Map && data['data'] is List)

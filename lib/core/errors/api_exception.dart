@@ -18,6 +18,9 @@ enum ApiErrorKind {
   /// Respons HTTP diterima, tetapi body bukan JSON object yang valid.
   invalidResponse,
 
+  /// Request dibatalkan oleh klien (dispose/navigasi/replace) — bukan error UI.
+  cancelled,
+
   /// Kesalahan tak dikenal.
   unknown,
 }

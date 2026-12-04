@@ -63,8 +63,8 @@ class KeuanganRepository {
     return const [];
   }
 
-  Future<RingkasanKeuangan> ringkasan() => _guard(() async {
-    final response = await _dio.get<dynamic>('/keuangan/ringkasan');
+  Future<RingkasanKeuangan> ringkasan({CancelToken? cancelToken}) => _guard(() async {
+    final response = await _dio.get<dynamic>('/keuangan/ringkasan', cancelToken: cancelToken);
     return RingkasanKeuangan.fromJson(ApiEnvelope.dataObject(response));
   });
 
@@ -72,6 +72,7 @@ class KeuanganRepository {
     String? status,
     int page = 1,
     int perPage = 15,
+    CancelToken? cancelToken,
   }) => _guard(() async {
     final response = await _dio.get<dynamic>(
       '/keuangan/tagihan',
@@ -80,6 +81,7 @@ class KeuanganRepository {
         'per_page': perPage,
         'page': page,
       }),
+      cancelToken: cancelToken,
     );
     // `data` adalah array langsung (bukan {items}).
     final body = response.data;
@@ -90,13 +92,13 @@ class KeuanganRepository {
     );
   });
 
-  Future<Tagihan> tagihanDetail(int id) => _guard(() async {
-    final response = await _dio.get<dynamic>('/keuangan/tagihan/$id');
+  Future<Tagihan> tagihanDetail(int id, {CancelToken? cancelToken}) => _guard(() async {
+    final response = await _dio.get<dynamic>('/keuangan/tagihan/$id', cancelToken: cancelToken);
     return Tagihan.fromJson(ApiEnvelope.dataObject(response));
   });
 
-  Future<num> saldo() => _guard(() async {
-    final response = await _dio.get<dynamic>('/keuangan/saldo');
+  Future<num> saldo({CancelToken? cancelToken}) => _guard(() async {
+    final response = await _dio.get<dynamic>('/keuangan/saldo', cancelToken: cancelToken);
     final data = ApiEnvelope.dataObject(response);
     final raw = data['saldo'];
     return raw is num ? raw : num.tryParse(raw?.toString() ?? '') ?? 0;
@@ -105,10 +107,12 @@ class KeuanganRepository {
   Future<PagedResult<Pembayaran>> pembayaran({
     int page = 1,
     int perPage = 15,
+    CancelToken? cancelToken,
   }) => _guard(() async {
     final response = await _dio.get<dynamic>(
       '/keuangan/pembayaran',
       queryParameters: _params({'per_page': perPage, 'page': page}),
+      cancelToken: cancelToken,
     );
     final body = response.data;
     final raw = body is Map ? body['data'] : null;
@@ -118,8 +122,8 @@ class KeuanganRepository {
     );
   });
 
-  Future<Pembayaran> pembayaranDetail(int id) => _guard(() async {
-    final response = await _dio.get<dynamic>('/keuangan/pembayaran/$id');
+  Future<Pembayaran> pembayaranDetail(int id, {CancelToken? cancelToken}) => _guard(() async {
+    final response = await _dio.get<dynamic>('/keuangan/pembayaran/$id', cancelToken: cancelToken);
     return Pembayaran.fromJson(ApiEnvelope.dataObject(response));
   });
 
@@ -138,9 +142,10 @@ class KeuanganRepository {
       });
 
   /// Status attempt terkini dari server (sumber kebenaran transaksi).
-  Future<PaymentAttempt> attemptStatus(int id) => _guard(() async {
+  Future<PaymentAttempt> attemptStatus(int id, {CancelToken? cancelToken}) => _guard(() async {
     final response = await _dio.get<dynamic>(
       '/keuangan/pembayaran/attempts/$id',
+      cancelToken: cancelToken,
     );
     return PaymentAttempt.fromJson(ApiEnvelope.dataObject(response));
   });

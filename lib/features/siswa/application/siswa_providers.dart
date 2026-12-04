@@ -1,5 +1,9 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/errors/api_exception.dart';
 import '../../../shared/providers/core_providers.dart';
 import '../data/keuangan_repository.dart';
 import '../data/models/beranda.dart';
@@ -12,6 +16,18 @@ import '../../../shared/data/paged_state.dart';
 import '../data/siswa_repository.dart';
 import '../../../shared/application/paged_notifier.dart';
 
+
+Future<T> _cancelSafe<T>(Future<T> future) async {
+  try {
+    return await future;
+  } on ApiException catch (e) {
+    if (e.kind == ApiErrorKind.cancelled) return Completer<T>().future;
+    rethrow;
+  } on DioException catch (e) {
+    if (e.type == DioExceptionType.cancel) return Completer<T>().future;
+    rethrow;
+  }
+}
 // ---------------------------------------------------------------- Repositories
 
 final siswaRepositoryProvider = Provider<SiswaRepository>(
@@ -24,13 +40,17 @@ final keuanganRepositoryProvider = Provider<KeuanganRepository>(
 
 // ------------------------------------------------------- One-shot providers
 
-final berandaProvider = FutureProvider.autoDispose<BerandaSiswa>(
-  (ref) => ref.watch(siswaRepositoryProvider).beranda(),
-);
+final berandaProvider = FutureProvider.autoDispose<BerandaSiswa>((ref) {
+  final token = CancelToken();
+  ref.onDispose(() { if (!token.isCancelled) token.cancel('disposed'); });
+  return _cancelSafe(ref.watch(siswaRepositoryProvider).beranda(cancelToken: token));
+});
 
-final profilProvider = FutureProvider.autoDispose<ProfilSiswa>(
-  (ref) => ref.watch(siswaRepositoryProvider).profil(),
-);
+final profilProvider = FutureProvider.autoDispose<ProfilSiswa>((ref) {
+  final token = CancelToken();
+  ref.onDispose(() { if (!token.isCancelled) token.cancel('disposed'); });
+  return _cancelSafe(ref.watch(siswaRepositoryProvider).profil(cancelToken: token));
+});
 
 /// arg: (tanggal 'YYYY-MM-DD'?, hari 1..7?). `tanggal` menang di backend.
 final jadwalProvider = FutureProvider.autoDispose
@@ -40,9 +60,11 @@ final jadwalProvider = FutureProvider.autoDispose
           .jadwal(tanggal: args.$1, hari: args.$2),
     );
 
-final jadwalHariIniProvider = FutureProvider.autoDispose<JadwalResponse>(
-  (ref) => ref.watch(siswaRepositoryProvider).jadwalHariIni(),
-);
+final jadwalHariIniProvider = FutureProvider.autoDispose<JadwalResponse>((ref) {
+  final token = CancelToken();
+  ref.onDispose(() { if (!token.isCancelled) token.cancel('disposed'); });
+  return _cancelSafe(ref.watch(siswaRepositoryProvider).jadwalHariIni(cancelToken: token));
+});
 
 /// Nilai akhir (snapshot rapor final). Filter opsional semesterId/kelasId.
 /// arg: (semesterId?, kelasId?)
@@ -53,9 +75,11 @@ final nilaiProvider = FutureProvider.autoDispose
           .nilai(semesterId: args.$1, kelasId: args.$2),
     );
 
-final raporProvider = FutureProvider.autoDispose<List<RaporEntry>>(
-  (ref) => ref.watch(siswaRepositoryProvider).rapor(),
-);
+final raporProvider = FutureProvider.autoDispose<List<RaporEntry>>((ref) {
+  final token = CancelToken();
+  ref.onDispose(() { if (!token.isCancelled) token.cancel('disposed'); });
+  return _cancelSafe(ref.watch(siswaRepositoryProvider).rapor(cancelToken: token));
+});
 
 final raporDetailProvider = FutureProvider.autoDispose
     .family<RaporDetail, (int semesterId, int kelasId)>(
@@ -65,40 +89,56 @@ final raporDetailProvider = FutureProvider.autoDispose
     );
 
 final pengumumanDetailProvider = FutureProvider.autoDispose
-    .family<PengumumanItem, int>(
-      (ref, id) => ref.watch(siswaRepositoryProvider).pengumumanDetail(id),
-    );
+    .family<PengumumanItem, int>((ref, id) {
+  final token = CancelToken();
+  ref.onDispose(() { if (!token.isCancelled) token.cancel('disposed'); });
+  return _cancelSafe(ref.watch(siswaRepositoryProvider).pengumumanDetail(id, cancelToken: token));
+});
 
 final notifikasiDetailProvider = FutureProvider.autoDispose
-    .family<NotifikasiItem, int>(
-      (ref, id) => ref.watch(siswaRepositoryProvider).notifikasiDetail(id),
-    );
+    .family<NotifikasiItem, int>((ref, id) {
+  final token = CancelToken();
+  ref.onDispose(() { if (!token.isCancelled) token.cancel('disposed'); });
+  return _cancelSafe(ref.watch(siswaRepositoryProvider).notifikasiDetail(id, cancelToken: token));
+});
 
-final unreadCountProvider = FutureProvider.autoDispose<int>(
-  (ref) => ref.watch(siswaRepositoryProvider).unreadCount(),
-);
+final unreadCountProvider = FutureProvider.autoDispose<int>((ref) {
+  final token = CancelToken();
+  ref.onDispose(() { if (!token.isCancelled) token.cancel('disposed'); });
+  return _cancelSafe(ref.watch(siswaRepositoryProvider).unreadCount(cancelToken: token));
+});
 
-final ringkasanProvider = FutureProvider.autoDispose<RingkasanKeuangan>(
-  (ref) => ref.watch(keuanganRepositoryProvider).ringkasan(),
-);
+final ringkasanProvider = FutureProvider.autoDispose<RingkasanKeuangan>((ref) {
+  final token = CancelToken();
+  ref.onDispose(() { if (!token.isCancelled) token.cancel('disposed'); });
+  return _cancelSafe(ref.watch(keuanganRepositoryProvider).ringkasan(cancelToken: token));
+});
 
-final saldoProvider = FutureProvider.autoDispose<num>(
-  (ref) => ref.watch(keuanganRepositoryProvider).saldo(),
-);
+final saldoProvider = FutureProvider.autoDispose<num>((ref) {
+  final token = CancelToken();
+  ref.onDispose(() { if (!token.isCancelled) token.cancel('disposed'); });
+  return _cancelSafe(ref.watch(keuanganRepositoryProvider).saldo(cancelToken: token));
+});
 
-final tagihanDetailProvider = FutureProvider.autoDispose.family<Tagihan, int>(
-  (ref, id) => ref.watch(keuanganRepositoryProvider).tagihanDetail(id),
-);
+final tagihanDetailProvider = FutureProvider.autoDispose.family<Tagihan, int>((ref, id) {
+  final token = CancelToken();
+  ref.onDispose(() { if (!token.isCancelled) token.cancel('disposed'); });
+  return _cancelSafe(ref.watch(keuanganRepositoryProvider).tagihanDetail(id, cancelToken: token));
+});
 
 final pembayaranDetailProvider = FutureProvider.autoDispose
-    .family<Pembayaran, int>(
-      (ref, id) => ref.watch(keuanganRepositoryProvider).pembayaranDetail(id),
-    );
+    .family<Pembayaran, int>((ref, id) {
+  final token = CancelToken();
+  ref.onDispose(() { if (!token.isCancelled) token.cancel('disposed'); });
+  return _cancelSafe(ref.watch(keuanganRepositoryProvider).pembayaranDetail(id, cancelToken: token));
+});
 
 final attemptStatusProvider = FutureProvider.autoDispose
-    .family<PaymentAttempt, int>(
-      (ref, id) => ref.watch(keuanganRepositoryProvider).attemptStatus(id),
-    );
+    .family<PaymentAttempt, int>((ref, id) {
+  final token = CancelToken();
+  ref.onDispose(() { if (!token.isCancelled) token.cancel('disposed'); });
+  return _cancelSafe(ref.watch(keuanganRepositoryProvider).attemptStatus(id, cancelToken: token));
+});
 
 class PengumumanNotifier extends PagedNotifier<PengumumanItem> {
   String tab = 'aktif';
@@ -110,8 +150,13 @@ class PengumumanNotifier extends PagedNotifier<PengumumanItem> {
   }
 
   @override
-  Future<PagedResult<PengumumanItem>> fetchPage(int page) =>
-      ref.read(siswaRepositoryProvider).pengumuman(tab: tab, page: page);
+  Future<PagedResult<PengumumanItem>> fetchPage(
+    int page, {
+    CancelToken? cancelToken,
+  }) =>
+      ref
+          .read(siswaRepositoryProvider)
+          .pengumuman(tab: tab, page: page, cancelToken: cancelToken);
 }
 
 final pengumumanProvider =
@@ -129,10 +174,14 @@ class NotifikasiNotifier extends PagedNotifier<NotifikasiItem> {
   }
 
   @override
-  Future<PagedResult<NotifikasiItem>> fetchPage(int page) => ref
-      .read(siswaRepositoryProvider)
-      .notifikasi(status: status, page: page)
-      .then((r) => PagedResult(items: r.items, meta: r.meta));
+  Future<PagedResult<NotifikasiItem>> fetchPage(
+    int page, {
+    CancelToken? cancelToken,
+  }) =>
+      ref
+          .read(siswaRepositoryProvider)
+          .notifikasi(status: status, page: page, cancelToken: cancelToken)
+          .then((r) => PagedResult(items: r.items, meta: r.meta));
 }
 
 final notifikasiProvider =
@@ -150,8 +199,10 @@ class TagihanNotifier extends PagedNotifier<Tagihan> {
   }
 
   @override
-  Future<PagedResult<Tagihan>> fetchPage(int page) =>
-      ref.read(keuanganRepositoryProvider).tagihan(status: status, page: page);
+  Future<PagedResult<Tagihan>> fetchPage(int page, {CancelToken? cancelToken}) =>
+      ref
+          .read(keuanganRepositoryProvider)
+          .tagihan(status: status, page: page, cancelToken: cancelToken);
 }
 
 final tagihanProvider =
@@ -161,8 +212,13 @@ final tagihanProvider =
 
 class PembayaranNotifier extends PagedNotifier<Pembayaran> {
   @override
-  Future<PagedResult<Pembayaran>> fetchPage(int page) =>
-      ref.read(keuanganRepositoryProvider).pembayaran(page: page);
+  Future<PagedResult<Pembayaran>> fetchPage(
+    int page, {
+    CancelToken? cancelToken,
+  }) =>
+      ref
+          .read(keuanganRepositoryProvider)
+          .pembayaran(page: page, cancelToken: cancelToken);
 }
 
 final pembayaranProvider =

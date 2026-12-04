@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../shared/application/paged_notifier.dart';
@@ -30,10 +31,20 @@ class PengajuanIzinWaliNotifier extends PagedNotifier<PengajuanIzin> {
   }
 
   @override
-  Future<PagedResult<PengajuanIzin>> fetchPage(int page) => ref
-      .read(pengajuanIzinWaliRepositoryProvider)
-      .daftar(status: status, dari: dari, sampai: sampai, page: page)
-      .then((r) => PagedResult(items: r.items, meta: r.meta));
+  Future<PagedResult<PengajuanIzin>> fetchPage(
+    int page, {
+    CancelToken? cancelToken,
+  }) =>
+      ref
+          .read(pengajuanIzinWaliRepositoryProvider)
+          .daftar(
+            status: status,
+            dari: dari,
+            sampai: sampai,
+            page: page,
+            cancelToken: cancelToken,
+          )
+          .then((r) => PagedResult(items: r.items, meta: r.meta));
 }
 
 final pengajuanIzinWaliProvider =

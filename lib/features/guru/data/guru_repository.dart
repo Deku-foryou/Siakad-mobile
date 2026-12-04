@@ -53,19 +53,19 @@ class GuruRepository {
 
   // ---------------- Profil & Beranda ----------------
 
-  Future<GuruProfil> profil() => _guard(() async {
+  Future<GuruProfil> profil({CancelToken? cancelToken}) => _guard(() async {
     final response = await _dio.get<dynamic>('/guru/profil');
     return GuruProfil.fromJson(ApiEnvelope.dataObject(response));
   });
 
-  Future<GuruBeranda> beranda() => _guard(() async {
+  Future<GuruBeranda> beranda({CancelToken? cancelToken}) => _guard(() async {
     final response = await _dio.get<dynamic>('/guru/beranda');
     return GuruBeranda.fromJson(ApiEnvelope.dataObject(response));
   });
 
   // ---------------- Kelas & Siswa ----------------
 
-  Future<KelasListResponse> kelas() => _guard(() async {
+  Future<KelasListResponse> kelas({CancelToken? cancelToken}) => _guard(() async {
     final response = await _dio.get<dynamic>('/guru/kelas');
     final data = ApiEnvelope.dataObject(response);
     final konteks = data['konteks'] is Map
@@ -79,17 +79,17 @@ class GuruRepository {
     );
   });
 
-  Future<KelasRingkas> kelasDetail(int id) => _guard(() async {
-    final response = await _dio.get<dynamic>('/guru/kelas/$id');
+  Future<KelasRingkas> kelasDetail(int id, {CancelToken? cancelToken}) => _guard(() async {
+    final response = await _dio.get<dynamic>('/guru/kelas/$id', cancelToken: cancelToken);
     return KelasRingkas.fromJson(ApiEnvelope.dataObject(response));
   });
 
-  Future<KelasSiswaResponse> kelasSiswa(int id) => _guard(() async {
-    final response = await _dio.get<dynamic>('/guru/kelas/$id/siswa');
+  Future<KelasSiswaResponse> kelasSiswa(int id, {CancelToken? cancelToken}) => _guard(() async {
+    final response = await _dio.get<dynamic>('/guru/kelas/$id/siswa', cancelToken: cancelToken);
     return KelasSiswaResponse.fromJson(ApiEnvelope.dataObject(response));
   });
 
-  Future<List<Penugasan>> penugasan() => _guard(() async {
+  Future<List<Penugasan>> penugasan({CancelToken? cancelToken}) => _guard(() async {
     final response = await _dio.get<dynamic>('/guru/penugasan');
     final data = ApiEnvelope.dataObject(response);
     return _listOf(data['penugasan'], Penugasan.fromJson);
@@ -102,12 +102,11 @@ class GuruRepository {
       _guard(() async {
         final response = await _dio.get<dynamic>(
           '/guru/jadwal',
-          queryParameters: _params({'tanggal': tanggal, 'hari': hari}),
-        );
+          queryParameters: _params({'tanggal': tanggal, 'hari': hari}));
         return JadwalGuruResponse.fromJson(ApiEnvelope.dataObject(response));
       });
 
-  Future<JadwalGuruResponse> jadwalHariIni() => _guard(() async {
+  Future<JadwalGuruResponse> jadwalHariIni({CancelToken? cancelToken}) => _guard(() async {
     final response = await _dio.get<dynamic>('/guru/jadwal/hari-ini');
     return JadwalGuruResponse.fromJson(ApiEnvelope.dataObject(response));
   });
@@ -127,6 +126,7 @@ class GuruRepository {
     int? siswaId,
     int page = 1,
     int perPage = 15,
+    CancelToken? cancelToken,
   }) => _guard(() async {
     final response = await _dio.get<dynamic>(
       '/guru/absensi/harian',
@@ -138,8 +138,7 @@ class GuruRepository {
         'siswa_id': siswaId,
         'page': page,
         'per_page': perPage,
-      }),
-    );
+      }));
     final data = ApiEnvelope.dataObject(response);
     return PagedResult(
       items: _listOf(data['items'], GuruAbsensiHarianItem.fromJson),
@@ -147,22 +146,17 @@ class GuruRepository {
     );
   });
 
-  Future<GuruAbsensiHarianDetail> absensiHarianDetail(int id) => _guard(
-    () async {
-      final response = await _dio.get<dynamic>('/guru/absensi/harian/$id');
+  Future<GuruAbsensiHarianDetail> absensiHarianDetail(int id, {CancelToken? cancelToken}) => _guard(() async {
+      final response = await _dio.get<dynamic>('/guru/absensi/harian/$id', cancelToken: cancelToken);
       return GuruAbsensiHarianDetail.fromJson(ApiEnvelope.dataObject(response));
-    },
-  );
-
-  /// Grid pengisian absensi harian (siswa + absensi tercatat).
+    });
   Future<AbsensiHarianGrid> absensiHarianGrid({
     required int kelasId,
     String? tanggal,
   }) => _guard(() async {
     final response = await _dio.get<dynamic>(
       '/guru/kelas/$kelasId/absensi',
-      queryParameters: _params({'tanggal': tanggal}),
-    );
+      queryParameters: _params({'tanggal': tanggal}));
     return AbsensiHarianGrid.fromJson(ApiEnvelope.dataObject(response));
   });
 
@@ -206,6 +200,7 @@ class GuruRepository {
     int? siswaId,
     int page = 1,
     int perPage = 15,
+    CancelToken? cancelToken,
   }) => _guard(() async {
     final response = await _dio.get<dynamic>(
       '/guru/absensi/perjam',
@@ -217,8 +212,7 @@ class GuruRepository {
         'siswa_id': siswaId,
         'page': page,
         'per_page': perPage,
-      }),
-    );
+      }));
     final data = ApiEnvelope.dataObject(response);
     return PagedResult(
       items: _listOf(data['items'], GuruAbsensiPerjamItem.fromJson),
@@ -230,10 +224,7 @@ class GuruRepository {
     () async {
       final response = await _dio.get<dynamic>('/guru/absensi/perjam/$id');
       return GuruAbsensiPerjamDetail.fromJson(ApiEnvelope.dataObject(response));
-    },
-  );
-
-  /// Daftar pertemuan pada tanggal (default hari ini).
+    });
   ///
   /// PERHATIAN — backend memicu `generateUntukTanggal(tanggal)` (idempoten)
   /// sehingga memanggil ini dapat menulis snapshot pertemuan baru.
@@ -242,16 +233,14 @@ class GuruRepository {
   Future<PertemuanResponse> pertemuan({String? tanggal}) => _guard(() async {
     final response = await _dio.get<dynamic>(
       '/guru/absensi/perjam/pertemuan',
-      queryParameters: _params({'tanggal': tanggal}),
-    );
+      queryParameters: _params({'tanggal': tanggal}));
     return PertemuanResponse.fromJson(ApiEnvelope.dataObject(response));
   });
 
   /// Grid pengisian absensi pertemuan.
   Future<AbsensiPerjamGrid> pertemuanDetail(int id) => _guard(() async {
     final response = await _dio.get<dynamic>(
-      '/guru/absensi/perjam/pertemuan/$id',
-    );
+      '/guru/absensi/perjam/pertemuan/$id');
     return AbsensiPerjamGrid.fromJson(ApiEnvelope.dataObject(response));
   });
 
@@ -292,8 +281,7 @@ class GuruRepository {
 
   Future<PenugasanSiswaResponse> penugasanSiswa(int id) => _guard(() async {
     final response = await _dio.get<dynamic>(
-      '/guru/penilaian/penugasan/$id/siswa',
-    );
+      '/guru/penilaian/penugasan/$id/siswa');
     final data = ApiEnvelope.dataObject(response);
     final siswaRaw = data['siswa'];
     return PenugasanSiswaResponse(
@@ -343,6 +331,7 @@ class GuruRepository {
     String? jenis,
     int page = 1,
     int perPage = 15,
+    CancelToken? cancelToken,
   }) => _guard(() async {
     final response = await _dio.get<dynamic>(
       '/guru/notifikasi',
@@ -351,15 +340,14 @@ class GuruRepository {
         'jenis': jenis,
         'page': page,
         'per_page': perPage,
-      }),
-    );
+      }));
     return NotifikasiListResponse.fromJson(
       ApiEnvelope.dataObject(response),
       _metaOf(response),
     );
   });
 
-  Future<int> unreadCount() => _guard(() async {
+  Future<int> unreadCount({CancelToken? cancelToken}) => _guard(() async {
     final response = await _dio.get<dynamic>('/guru/notifikasi/unread-count');
     final data = ApiEnvelope.dataObject(response);
     return JsonCast.intOrNull(data['belum_dibaca']) ?? 0;
@@ -379,8 +367,7 @@ class GuruRepository {
     final data = ApiEnvelope.dataObject(response);
     return TandaiSemuaDibacaResult(
       ditandai: JsonCast.intOrNull(data['ditandai']) ?? 0,
-      belumDibaca: JsonCast.intOrNull(data['belum_dibaca']) ?? 0,
-    );
+      belumDibaca: JsonCast.intOrNull(data['belum_dibaca']) ?? 0);
   });
 
   static PageMeta? _metaOf(Response<dynamic> response) {

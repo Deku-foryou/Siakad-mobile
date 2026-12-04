@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/api_exception.dart';
@@ -72,9 +73,12 @@ abstract class _WaliAbsensiNotifier<Item>
   _WaliAbsensiNotifier(this.siswaId);
 
   final int siswaId;
+  int _requestSequence = 0;
+  CancelToken? _activeToken;
 
   @override
   WaliAbsensiListState<Item> build() {
+    ref.onDispose(_cancelActive);
     Future.microtask(refresh);
     return const WaliAbsensiListState();
   }
@@ -87,13 +91,30 @@ abstract class _WaliAbsensiNotifier<Item>
       PageMeta? meta,
     })
   >
-  fetch(int page);
+  fetch(int page, {CancelToken? cancelToken});
+
+  CancelToken _beginRequest() {
+    _cancelActive();
+    final token = CancelToken();
+    _activeToken = token;
+    return token;
+  }
+
+  void _cancelActive() {
+    final token = _activeToken;
+    _activeToken = null;
+    if (token != null && !token.isCancelled) token.cancel('disposed_or_replaced');
+  }
+
+  bool _isCancellation(Object e) => e is DioException && e.type == DioExceptionType.cancel;
 
   Future<void> refresh() async {
+    final sequence = ++_requestSequence;
+    final token = _beginRequest();
     state = state.copyWith(refreshing: true, clearError: true);
     try {
-      final r = await fetch(1);
-      if (!ref.mounted) return;
+      final r = await fetch(1, cancelToken: token);
+      if (!ref.mounted || sequence != _requestSequence) return;
       state = WaliAbsensiListState<Item>(
         items: r.items,
         rekap: r.rekap,
@@ -104,18 +125,21 @@ abstract class _WaliAbsensiNotifier<Item>
         status: state.status,
       );
     } catch (e) {
-      if (!ref.mounted) return;
+      if ((e is ApiException && e.kind == ApiErrorKind.cancelled) || _isCancellation(e)) return;
+      if (!ref.mounted || sequence != _requestSequence) return;
       state = state.copyWith(refreshing: false, busy: false, error: _msg(e));
     }
   }
 
   Future<void> loadMore() async {
     if (state.busy || !state.hasMore) return;
+    final sequence = ++_requestSequence;
+    final token = _beginRequest();
     state = state.copyWith(busy: true, clearError: true);
     try {
       final next = state.page + 1;
-      final r = await fetch(next);
-      if (!ref.mounted) return;
+      final r = await fetch(next, cancelToken: token);
+      if (!ref.mounted || sequence != _requestSequence) return;
       state = state.copyWith(
         items: [...state.items, ...r.items],
         rekap: r.rekap ?? state.rekap,
@@ -125,7 +149,8 @@ abstract class _WaliAbsensiNotifier<Item>
         busy: false,
       );
     } catch (e) {
-      if (!ref.mounted) return;
+      if ((e is ApiException && e.kind == ApiErrorKind.cancelled) || _isCancellation(e)) return;
+      if (!ref.mounted || sequence != _requestSequence) return;
       state = state.copyWith(busy: false, error: _msg(e));
     }
   }
@@ -156,11 +181,12 @@ class WaliAbsensiHarianNotifier
       PageMeta? meta,
     })
   >
-  fetch(int page) async {
+  fetch(int page, {CancelToken? cancelToken}) async {
     final r = await _repo.anakAbsensiHarian(
       siswaId,
       status: state.status,
       page: page,
+      cancelToken: cancelToken,
     );
     return (
       items: r.items,
@@ -209,7 +235,7 @@ class WaliAbsensiPeriodeNotifier
       PageMeta? meta,
     })
   >
-  fetch(int page) async {
+  fetch(int page, {CancelToken? cancelToken}) async {
     if (!hasFilter) {
       // Belum ada filter periode â†’ tunggu user memilih rentang tanggal.
       return (
@@ -225,6 +251,7 @@ class WaliAbsensiPeriodeNotifier
       sampai: state.sampai!,
       status: state.status,
       page: page,
+      cancelToken: cancelToken,
     );
     return (items: r.items, rekap: r.ringkasan, rekapTotal: null, meta: r.meta);
   }
@@ -257,13 +284,14 @@ class WaliAbsensiPerjamNotifier
       PageMeta? meta,
     })
   >
-  fetch(int page) async {
+  fetch(int page, {CancelToken? cancelToken}) async {
     final r = await _repo.anakAbsensiPerjam(
       siswaId,
       dari: state.dari,
       sampai: state.sampai,
       status: state.status,
       page: page,
+      cancelToken: cancelToken,
     );
     return (
       items: r.items,

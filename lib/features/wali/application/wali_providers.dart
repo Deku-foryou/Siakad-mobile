@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/api_exception.dart';
@@ -44,9 +47,18 @@ final selectedAnakIdProvider = NotifierProvider<SelectedAnakId, int?>(
 /// Daftar relasi wali (semua status). Sumber default anak terpilih:
 /// pilihan eksplisit bila anak tsb `bisaAksesAkademik`, selain itu anak
 /// verified pertama menurut urutan backend; null bila tidak ada.
-final waliAnakListProvider = FutureProvider.autoDispose<AnakListResponse>(
-  (ref) => ref.watch(waliRepositoryProvider).anak(),
-);
+
+Future<T> _cancelSafe<T>(Future<T> future) async {
+  try { return await future; }
+  on ApiException catch (e) { if (e.kind == ApiErrorKind.cancelled) return Completer<T>().future; rethrow; }
+  on DioException catch (e) { if (e.type == DioExceptionType.cancel) return Completer<T>().future; rethrow; }
+}
+
+final waliAnakListProvider = FutureProvider.autoDispose<AnakListResponse>((ref) {
+  final token = CancelToken();
+  ref.onDispose(() { if (!token.isCancelled) token.cancel('disposed'); });
+  return _cancelSafe(ref.watch(waliRepositoryProvider).anak(cancelToken: token),);
+});
 
 /// ID anak efektif untuk konteks shell (Beranda/Keuangan).
 /// Hanya anak dengan akses akademik (verified + belum berakhir) yang eligible.
@@ -64,17 +76,23 @@ final waliAnakAktifProvider = Provider<int?>((ref) {
 
 // ------------------------------------------------------- One-shot providers
 
-final waliProfilProvider = FutureProvider.autoDispose<ProfilWali>(
-  (ref) => ref.watch(waliRepositoryProvider).profil(),
-);
+final waliProfilProvider = FutureProvider.autoDispose<ProfilWali>((ref) {
+  final token = CancelToken();
+  ref.onDispose(() { if (!token.isCancelled) token.cancel('disposed'); });
+  return _cancelSafe(ref.watch(waliRepositoryProvider).profil(cancelToken: token),);
+});
 
-final waliBerandaProvider = FutureProvider.autoDispose<BerandaWali>(
-  (ref) => ref.watch(waliRepositoryProvider).beranda(),
-);
+final waliBerandaProvider = FutureProvider.autoDispose<BerandaWali>((ref) {
+  final token = CancelToken();
+  ref.onDispose(() { if (!token.isCancelled) token.cancel('disposed'); });
+  return _cancelSafe(ref.watch(waliRepositoryProvider).beranda(cancelToken: token),);
+});
 
-final anakDetailProvider = FutureProvider.autoDispose.family<AnakDetail, int>(
-  (ref, siswaId) => ref.watch(waliRepositoryProvider).anakDetail(siswaId),
-);
+final anakDetailProvider = FutureProvider.autoDispose.family<AnakDetail, int>((ref, siswaId) {
+  final token = CancelToken();
+  ref.onDispose(() { if (!token.isCancelled) token.cancel('disposed'); });
+  return _cancelSafe(ref.watch(waliRepositoryProvider).anakDetail(siswaId),);
+});
 
 /// Beranda anak terpilih (konteks akademik + kelas + jadwal hari ini).
 /// family dengan argumen `siswaId` — cache terpisah per anak.
@@ -120,9 +138,11 @@ final anakRaporDetailProvider = FutureProvider.autoDispose
           ),
     );
 
-final waliUnreadCountProvider = FutureProvider.autoDispose<int>(
-  (ref) => ref.watch(waliRepositoryProvider).unreadCount(),
-);
+final waliUnreadCountProvider = FutureProvider.autoDispose<int>((ref) {
+  final token = CancelToken();
+  ref.onDispose(() { if (!token.isCancelled) token.cancel('disposed'); });
+  return _cancelSafe(ref.watch(waliRepositoryProvider).unreadCount(cancelToken: token),);
+});
 
 final waliNotifikasiDetailProvider = FutureProvider.autoDispose
     .family<NotifikasiItem, int>(
@@ -137,9 +157,11 @@ final anakRingkasanKeuanganProvider = FutureProvider.autoDispose
           ref.watch(waliKeuanganRepositoryProvider).ringkasan(siswaId),
     );
 
-final anakSaldoProvider = FutureProvider.autoDispose.family<num, int>(
-  (ref, siswaId) => ref.watch(waliKeuanganRepositoryProvider).saldo(siswaId),
-);
+final anakSaldoProvider = FutureProvider.autoDispose.family<num, int>((ref, siswaId) {
+  final token = CancelToken();
+  ref.onDispose(() { if (!token.isCancelled) token.cancel('disposed'); });
+  return _cancelSafe(ref.watch(waliKeuanganRepositoryProvider).saldo(siswaId),);
+});
 
 final anakTagihanDetailProvider = FutureProvider.autoDispose
     .family<Tagihan, (int siswaId, int tagihanId)>(
@@ -173,9 +195,9 @@ class WaliTagihanNotifier extends WaliPagedNotifier<Tagihan> {
   }
 
   @override
-  Future<({List<Tagihan> items, PageMeta? meta})> fetchPage(int page) => ref
+  Future<({List<Tagihan> items, PageMeta? meta})> fetchPage(int page, {CancelToken? cancelToken}) => ref
       .read(waliKeuanganRepositoryProvider)
-      .tagihan(siswaId, status: status, page: page)
+      .tagihan(siswaId, status: status, page: page, cancelToken: cancelToken)
       .then((r) => (items: r.items, meta: r.meta));
 }
 
@@ -187,9 +209,9 @@ final waliTagihanProvider = NotifierProvider.autoDispose
 class WaliPembayaranNotifier extends WaliPagedNotifier<Pembayaran> {
   WaliPembayaranNotifier(super.siswaId);
   @override
-  Future<({List<Pembayaran> items, PageMeta? meta})> fetchPage(int page) => ref
+  Future<({List<Pembayaran> items, PageMeta? meta})> fetchPage(int page, {CancelToken? cancelToken}) => ref
       .read(waliKeuanganRepositoryProvider)
-      .pembayaran(siswaId, page: page)
+      .pembayaran(siswaId, page: page, cancelToken: cancelToken)
       .then((r) => (items: r.items, meta: r.meta));
 }
 
