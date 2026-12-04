@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_widgets.dart';
@@ -296,7 +297,7 @@ class _SiswaGreetingHeader extends StatelessWidget {
   static String _statusLabel(String? status) {
     if (status == null || status.trim().isEmpty) return 'Status tidak tersedia';
     final value = status.trim();
-    if (value.toLowerCase() == 'aktif') return 'Siswa aktif';
+    if (value.toLowerCase() == 'aktif') return 'Siswa Aktif';
     return value;
   }
 
@@ -304,7 +305,8 @@ class _SiswaGreetingHeader extends StatelessWidget {
     switch (status?.toLowerCase()) {
       case 'aktif':
       case 'active':
-        return scheme.primary;
+        // Badge status aktif: hijau konsisten (background/teks/indikator).
+        return AppColors.success;
       case 'nonaktif':
       case 'non-aktif':
         return scheme.onSurfaceVariant;
@@ -702,9 +704,7 @@ class _FinanceCard extends ConsumerWidget {
             Expanded(
               child: Text(
                 'Ringkasan keuangan tidak tersedia.',
-                style: textTheme.bodySmall?.copyWith(
-                  color: scheme.onPrimaryContainer,
-                ),
+                style: textTheme.bodySmall?.copyWith(color: scheme.onSurface),
               ),
             ),
             TextButton(
@@ -737,7 +737,7 @@ class _FinanceCard extends ConsumerWidget {
                     child: Text(
                       'Keuangan',
                       style: textTheme.titleSmall?.copyWith(
-                        color: scheme.onPrimaryContainer,
+                        color: scheme.onSurface,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -752,16 +752,14 @@ class _FinanceCard extends ConsumerWidget {
               Text(
                 Formatters.rupiah(ringkasan.sisaKewajiban),
                 style: textTheme.headlineSmall?.copyWith(
-                  color: scheme.onPrimaryContainer,
+                  color: scheme.onSurface,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.3,
                 ),
               ),
               Text(
                 'Sisa kewajiban · saldo ${Formatters.rupiah(ringkasan.saldo)}',
-                style: textTheme.bodySmall?.copyWith(
-                  color: scheme.onPrimaryContainer.withValues(alpha: 0.72),
-                ),
+                style: textTheme.bodySmall?.copyWith(color: scheme.onSurface),
               ),
             ],
           );

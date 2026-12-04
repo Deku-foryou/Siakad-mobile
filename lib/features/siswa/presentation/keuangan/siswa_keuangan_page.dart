@@ -81,7 +81,7 @@ class SiswaKeuanganPage extends ConsumerWidget {
                         Text(
                           'Saldo Tersedia',
                           style: textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
+                            color: scheme.onSurface,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -193,9 +193,7 @@ class _RingkasanCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
             Text(
               'Ringkasan keuangan tidak tersedia.',
-              style: textTheme.bodyMedium?.copyWith(
-                color: scheme.onPrimaryContainer,
-              ),
+              style: textTheme.bodyMedium?.copyWith(color: scheme.onSurface),
               textAlign: TextAlign.center,
             ),
             TextButton(onPressed: onRetry, child: const Text('Coba Lagi')),
@@ -228,7 +226,7 @@ class _RingkasanCard extends StatelessWidget {
                     child: Text(
                       'Ringkasan Kewajiban',
                       style: textTheme.titleSmall?.copyWith(
-                        color: scheme.onPrimaryContainer,
+                        color: scheme.onSurface,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -240,16 +238,14 @@ class _RingkasanCard extends StatelessWidget {
                 Formatters.rupiah(sisa),
                 style: textTheme.headlineMedium?.copyWith(
                   fontWeight: FontWeight.w800,
-                  color: scheme.onPrimaryContainer,
+                  color: scheme.onSurface,
                   letterSpacing: -0.4,
                 ),
               ),
               Text(
                 'sisa dari ${Formatters.rupiah(total)} · dibayar '
                 '${Formatters.rupiah(data.totalDibayar)}',
-                style: textTheme.bodySmall?.copyWith(
-                  color: scheme.onPrimaryContainer.withValues(alpha: 0.76),
-                ),
+                style: textTheme.bodySmall?.copyWith(color: scheme.onSurface),
               ),
               const SizedBox(height: AppSpacing.sm),
               ClipRRect(
@@ -319,7 +315,7 @@ class _TagihanTile extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
+                      color: scheme.onSurface,
                     ),
                   ),
                   const SizedBox(height: 6),

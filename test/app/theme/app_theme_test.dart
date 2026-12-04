@@ -13,7 +13,7 @@ void main() {
       expect(theme.useMaterial3, isTrue);
     });
 
-    test('brightness light & palet warm editorial EdTech baru (spec)', () {
+    test('brightness light & palet netral + AI purple (spec)', () {
       expect(theme.colorScheme.brightness, Brightness.light);
       expect(theme.colorScheme.primary, AppColors.primaryDark);
       expect(theme.colorScheme.onPrimary, AppColors.onPrimary);
@@ -21,7 +21,7 @@ void main() {
       expect(theme.colorScheme.onSurface, AppColors.textMain);
     });
 
-    test('surface & background diisi scheme (warm white / ivory)', () {
+    test('surface & background diisi scheme (netral white / netral)', () {
       expect(theme.colorScheme.surface, AppColors.surface);
       expect(theme.colorScheme.onSurface, AppColors.textMain);
       expect(theme.scaffoldBackgroundColor, AppColors.background);
@@ -65,15 +65,15 @@ void main() {
   });
 
   group('AppColors', () {
-    test('semantic colors terdefinisi (palet baru — spec)', () {
-      expect(AppColors.primary, const Color(0xFF648B80));
-      expect(AppColors.primaryDark, const Color(0xFF3F665B));
-      expect(AppColors.primaryLight, const Color(0xFFE5EFEB));
-      expect(AppColors.background, const Color(0xFFF5F2EA));
-      expect(AppColors.surface, const Color(0xFFFFFEFB));
-      expect(AppColors.textMain, const Color(0xFF252B38));
-      expect(AppColors.textSecondary, const Color(0xFF5C6470));
-      expect(AppColors.border, const Color(0xFFDCD6C9));
+    test('semantic colors terdefinisi (palet netral + AI purple — spec)', () {
+      expect(AppColors.primary, const Color(0xFF7C3AED));
+      expect(AppColors.primaryDark, const Color(0xFF6D28D9));
+      expect(AppColors.primaryLight, const Color(0xFFEDE9FE));
+      expect(AppColors.background, const Color(0xFFFAFAFA));
+      expect(AppColors.surface, const Color(0xFFFFFFFF));
+      expect(AppColors.textMain, const Color(0xFF171717));
+      expect(AppColors.textSecondary, const Color(0xFF52525B));
+      expect(AppColors.border, const Color(0xFFD4D4D8));
       expect(AppColors.success, const Color(0xFF3F7D5C));
       expect(AppColors.warning, const Color(0xFFB57A1F));
       expect(AppColors.error, const Color(0xFFB4453A));

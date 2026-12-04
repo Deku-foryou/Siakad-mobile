@@ -42,10 +42,16 @@ buildTestHarness() {
   return (container: container, store: store, adapter: adapter);
 }
 
-/// Buang event microtask sehingga Notifier.build() (yang memanggil
-/// restoreSession lewat microtask) selesai.
-Future<void> pumpMicrotasks([int times = 10]) async {
+/// Buang event microtask/timer singkat sehingga Notifier.build() (yang memanggil
+/// restoreSession lewat microtask) selesai. Lebih robust untuk test async
+/// yang berjalan pada runner sibuk / ada interceptor async tambahan.
+Future<void> pumpMicrotasks([int times = 20]) async {
   for (var i = 0; i < times; i++) {
+    await Future<void>.delayed(Duration.zero);
+  }
+  // Settle event-loop singkat (timer/microtask) tanpa menunggu lama.
+  await Future<void>.delayed(const Duration(milliseconds: 20));
+  for (var i = 0; i < 10; i++) {
     await Future<void>.delayed(Duration.zero);
   }
 }
@@ -118,12 +124,42 @@ Map<String, dynamic> profilSuccessBody() => {
     'nisn': '0012345678',
     'nis': 'NIS001',
     'nama': 'Siswa Uji',
+    'nik': '***-****-****-1234',
     'jenis_kelamin': 'L',
+    'tempat_lahir': 'Bandung',
+    'tanggal_lahir': '2008-05-17',
+    'agama': 'Islam',
     'tahun_masuk': 2024,
+    'asal_sekolah': 'SMP Negeri 1',
     'status': 'aktif',
+    'alamat': 'Jl. Merdeka No. 1',
+    'telepon_siswa': '081200000001',
+    'email': 'siswa@example.test',
+    'nama_ayah': 'Bapak Siswa',
+    'telepon_ayah': '081200000002',
+    'nama_ibu': 'Ibu Siswa',
+    'telepon_ibu': '081200000003',
+    'nama_wali': null,
+    'telepon_wali': null,
+    'telepon_ortu': null,
+    'foto_url': null,
     'kelas': [
-      {'id': 99, 'nama': 'X-IPA-1', 'tingkat': 'X'},
+      {
+        'id': 99,
+        'nama': 'X-IPA-1',
+        'tingkat': 'X',
+        'jenis': 'Reguler',
+        'rombel': 'A',
+        'jurusan': {'id': 1, 'nama': 'IPA'},
+        'wali': {'id': 7, 'nama': 'Guru Uji'},
+      },
     ],
+    'konteks': {
+      'valid': true,
+      'peringatan': <String>[],
+      'tahun_ajaran': {'id': 10, 'nama': 'TA-2026/2027'},
+      'semester': {'id': 11, 'nama': 'Ganjil'},
+    },
     'akun': {'username': 'siswa01', 'wajib_ganti_password': false},
   },
 };

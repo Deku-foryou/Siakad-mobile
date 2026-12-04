@@ -17,10 +17,114 @@ void main() {
       expect(profil.nama, 'Siswa Uji');
       expect(profil.nis, 'NIS001');
       expect(profil.nisn, '0012345678');
+      expect(profil.nik, '***-****-****-1234');
+      expect(profil.jenisKelamin, 'L');
+      expect(profil.tempatLahir, 'Bandung');
+      expect(profil.tanggalLahir, '2008-05-17');
+      expect(profil.agama, 'Islam');
+      expect(profil.tahunMasuk, 2024);
+      expect(profil.asalSekolah, 'SMP Negeri 1');
+      expect(profil.status, 'aktif');
+      expect(profil.alamat, 'Jl. Merdeka No. 1');
+      expect(profil.teleponSiswa, '081200000001');
+      expect(profil.email, 'siswa@example.test');
+      expect(profil.namaAyah, 'Bapak Siswa');
+      expect(profil.teleponAyah, '081200000002');
+      expect(profil.namaIbu, 'Ibu Siswa');
+      expect(profil.teleponIbu, '081200000003');
+      expect(profil.namaWali, isNull);
+      expect(profil.teleponWali, isNull);
+      expect(profil.teleponOrtu, isNull);
+      expect(profil.fotoUrl, isNull);
       expect(profil.kelas.single.nama, 'X-IPA-1');
+      expect(profil.kelas.single.tingkat, 'X');
+      expect(profil.kelas.single.jenis, 'Reguler');
+      expect(profil.kelas.single.rombel, 'A');
+      expect(profil.kelas.single.jurusanNama, 'IPA');
+      expect(profil.kelas.single.waliNama, 'Guru Uji');
+      expect(profil.konteks.valid, isTrue);
+      expect(profil.konteks.tahunAjaranNama, 'TA-2026/2027');
+      expect(profil.konteks.semesterNama, 'Ganjil');
+      expect(profil.jurusanList, ['IPA']);
+      expect(profil.waliKelasList, ['Guru Uji']);
       expect(profil.akunUsername, 'siswa01');
+      expect(profil.akunWajibGantiPassword, isFalse);
       expect(h.adapter.requests.single.path, '/siswa/profil');
     });
+
+    test(
+      'profil akun siswa dengan data opsional kosong: tetap berfungsi',
+      () async {
+        final h = buildTestHarness();
+        addTearDown(h.container.dispose);
+        h.adapter.respondJson(200, {
+          'success': true,
+          'message': 'Berhasil',
+          'data': {
+            'id': 1,
+            'nisn': '0000000001',
+            'nis': null,
+            'nama': 'Siswa Minimal',
+            'nik': null,
+            'jenis_kelamin': 'P',
+            'tempat_lahir': null,
+            'tanggal_lahir': null,
+            'agama': null,
+            'tahun_masuk': null,
+            'asal_sekolah': null,
+            'status': 'aktif',
+            'alamat': null,
+            'telepon_siswa': null,
+            'email': null,
+            'nama_ayah': null,
+            'telepon_ayah': null,
+            'nama_ibu': null,
+            'telepon_ibu': null,
+            'nama_wali': null,
+            'telepon_wali': null,
+            'telepon_ortu': null,
+            'foto_url': null,
+            'kelas': <Map<String, dynamic>>[],
+            'konteks': {
+              'valid': false,
+              'peringatan': ['Belum ada semester aktif.'],
+              'tahun_ajaran': null,
+              'semester': null,
+            },
+            'akun': {'username': 'siswa02', 'wajib_ganti_password': true},
+          },
+        });
+
+        final repo = h.container.read(siswaRepositoryProvider);
+        final profil = await repo.profil();
+
+        expect(profil.nama, 'Siswa Minimal');
+        expect(profil.nis, '');
+        expect(profil.nisn, '0000000001');
+        expect(profil.nik, isNull);
+        expect(profil.tempatLahir, isNull);
+        expect(profil.tanggalLahir, isNull);
+        expect(profil.agama, isNull);
+        expect(profil.tahunMasuk, isNull);
+        expect(profil.alamat, isNull);
+        expect(profil.teleponSiswa, isNull);
+        expect(profil.email, isNull);
+        expect(profil.namaAyah, isNull);
+        expect(profil.namaIbu, isNull);
+        expect(profil.namaWali, isNull);
+        expect(profil.teleponOrtu, isNull);
+        expect(profil.kelas, isEmpty);
+        expect(profil.jurusanList, isEmpty);
+        expect(profil.waliKelasList, isEmpty);
+        expect(profil.punyaKontakOrangTua, isFalse);
+        expect(profil.konteks.valid, isFalse);
+        expect(profil.konteks.tahunAjaranNama, isNull);
+        expect(profil.konteks.semesterNama, isNull);
+        expect(profil.konteks.peringatan, isNotEmpty);
+        expect(profil.akunUsername, 'siswa02');
+        expect(profil.akunWajibGantiPassword, isTrue);
+      },
+    );
 
     test('profil error SISWA_NOT_LINKED dipetakan', () async {
       final h = buildTestHarness();

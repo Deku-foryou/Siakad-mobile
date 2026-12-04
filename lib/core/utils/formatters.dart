@@ -51,6 +51,15 @@ class Formatters {
         '${_bulan[d.month - 1].substring(0, 3)} ${d.year}';
   }
 
+  /// `YYYY-MM-DD` → `17/11/2026`. Input tidak valid → string asli.
+  static String tanggalDmY(String? isoDate) {
+    final d = _parseDate(isoDate);
+    if (d == null) return isoDate ?? '-';
+    final dd = d.day.toString().padLeft(2, '0');
+    final mm = d.month.toString().padLeft(2, '0');
+    return '$dd/$mm/${d.year}';
+  }
+
   /// Nama hari 1..7 (1=Senin).
   static String namaHari(int? hari) {
     if (hari == null || hari < 1 || hari > 7) return '-';

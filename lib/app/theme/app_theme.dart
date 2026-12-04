@@ -5,11 +5,13 @@ import 'app_spacing.dart';
 
 /// Theme Material 3 SIAKAD Mobile.
 ///
-/// Bahasa visual: **Modern Editorial EdTech — Warm, Refined, Contemporary**.
-/// Warm Ivory background, warm-white surface, Ink Navy typography, Sage Teal
-/// primary, Terracotta accent, Muted Gold highlight, border tipis, radius
-/// konsisten, shadow minimal. Semua halaman mewarisi identitas ini lewat
-/// [ThemeData]; tidak ada layar yang perlu mendefinisikan ulang warna/typografi.
+/// Bahasa visual: **Minimal Neutral + AI Purple** (mengikuti ui-ux-pro-max).
+/// Permukaan & teks netral (putih/abu/near-black), aksen tunggal AI Purple
+/// (`AppColors.aiPurple`, violet-600) untuk aksi/CTA/focus, border tipis,
+/// radius konsisten, shadow minimal, spacing 4/8. Warna semantik
+/// (success/warning/error/info) terpisah dari aksen. Semua halaman mewarisi
+/// identitas ini lewat [ThemeData]; tidak ada layar yang perlu mendefinisikan
+/// ulang warna/typografi.
 class AppTheme {
   const AppTheme._();
 
@@ -435,14 +437,14 @@ class AppTheme {
         onPrimary: AppColors.onPrimary,
         primaryContainer: AppColors.primaryLight,
         onPrimaryContainer: AppColors.primaryDark,
-        secondary: AppColors.sageTeal,
+        secondary: AppColors.secondary,
         onSecondary: AppColors.onSecondary,
-        secondaryContainer: AppColors.primaryLight,
-        onSecondaryContainer: AppColors.primaryDark,
-        tertiary: AppColors.terracotta,
-        onTertiary: AppColors.inkNavy,
-        tertiaryContainer: AppColors.warningSurface,
-        onTertiaryContainer: AppColors.inkNavy,
+        secondaryContainer: AppColors.surfaceVariant,
+        onSecondaryContainer: AppColors.textMain,
+        tertiary: AppColors.aiPurpleDark,
+        onTertiary: AppColors.onPrimary,
+        tertiaryContainer: AppColors.aiPurpleLight,
+        onTertiaryContainer: AppColors.aiPurpleDark,
         surface: AppColors.surface,
         onSurface: AppColors.textMain,
         surfaceContainerLowest: AppColors.background,
@@ -468,18 +470,18 @@ class AppTheme {
     }
 
     return base.copyWith(
-      primary: AppColors.sageTeal,
-      onPrimary: AppColors.inkNavy,
-      primaryContainer: const Color(0xFF3D5A52),
-      onPrimaryContainer: const Color(0xFFE1ECE8),
-      secondary: AppColors.mutedGold,
-      onSecondary: AppColors.inkNavy,
-      secondaryContainer: const Color(0xFF4A4330),
-      onSecondaryContainer: const Color(0xFFF2E7C8),
-      tertiary: AppColors.terracotta,
-      onTertiary: AppColors.inkNavy,
-      tertiaryContainer: const Color(0xFF5A382C),
-      onTertiaryContainer: const Color(0xFFF4DDD4),
+      primary: AppColors.aiPurpleMedium,
+      onPrimary: AppColors.darkBackground,
+      primaryContainer: AppColors.aiPurpleDark,
+      onPrimaryContainer: AppColors.aiPurpleLight,
+      secondary: AppColors.darkTextSecondary,
+      onSecondary: AppColors.darkSurface,
+      secondaryContainer: AppColors.darkSurfaceHigh,
+      onSecondaryContainer: AppColors.darkTextPrimary,
+      tertiary: AppColors.aiPurpleMedium,
+      onTertiary: AppColors.darkBackground,
+      tertiaryContainer: AppColors.aiPurpleDark,
+      onTertiaryContainer: AppColors.aiPurpleLight,
       surface: AppColors.darkSurface,
       onSurface: AppColors.darkTextPrimary,
       surfaceContainerLowest: AppColors.darkBackground,

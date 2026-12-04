@@ -8,6 +8,8 @@ class KelasAktif {
     this.tingkat,
     this.jenis,
     this.rombel,
+    this.jurusanNama,
+    this.waliNama,
   });
 
   final int id;
@@ -16,13 +18,29 @@ class KelasAktif {
   final String? jenis;
   final String? rombel;
 
+  /// Nama jurusan kelas (`kelas.jurusan.nama`), bila tersedia.
+  final String? jurusanNama;
+
+  /// Nama wali kelas (`kelas.wali.nama`, guru), bila tersedia.
+  final String? waliNama;
+
   factory KelasAktif.fromJson(Map<String, dynamic> json) => KelasAktif(
     id: JsonCast.intOrNull(json['id']) ?? 0,
     nama: (json['nama'] ?? '').toString(),
     tingkat: json['tingkat']?.toString(),
     jenis: json['jenis']?.toString(),
     rombel: json['rombel']?.toString(),
+    jurusanNama: _namaDari(json['jurusan']),
+    waliNama: _namaDari(json['wali']),
   );
+
+  static String? _namaDari(Object? raw) {
+    if (raw is Map) {
+      final nama = raw['nama']?.toString();
+      if (nama != null && nama.trim().isNotEmpty) return nama;
+    }
+    return null;
+  }
 }
 
 class KonteksAkademik {
@@ -60,16 +78,38 @@ class KonteksAkademik {
 }
 
 /// Profil siswa — `GET /siswa/profil`.
+///
+/// Seluruh field sesuai sumber Laravel (`ProfilSiswaComponent` + `Siswa`).
+/// Field pribadi/keluarga bersifat opsional; null/'' berarti "Belum diisi".
+/// NIK sudah tersamarkan di server (`***-****-****-XXXX`).
+/// Tidak ada password/token/credential di model ini.
 class ProfilSiswa {
   const ProfilSiswa({
     required this.id,
     required this.nis,
     required this.nama,
     this.nisn,
+    this.nik,
     this.jenisKelamin,
+    this.tempatLahir,
+    this.tanggalLahir,
+    this.agama,
     this.tahunMasuk,
+    this.asalSekolah,
     this.status,
+    this.alamat,
+    this.teleponSiswa,
+    this.email,
+    this.namaAyah,
+    this.teleponAyah,
+    this.namaIbu,
+    this.teleponIbu,
+    this.namaWali,
+    this.teleponWali,
+    this.teleponOrtu,
+    this.fotoUrl,
     this.kelas = const [],
+    this.konteks = const KonteksAkademik(valid: false),
     required this.akunUsername,
     this.akunWajibGantiPassword = false,
   });
@@ -78,35 +118,130 @@ class ProfilSiswa {
   final String? nisn;
   final String nis;
   final String nama;
+
+  /// NIK tersamarkan (`***-****-****-XXXX`) atau null bila kosong.
+  final String? nik;
+
   final String? jenisKelamin;
+  final String? tempatLahir;
+
+  /// Tanggal lahir ISO `YYYY-MM-DD`; formatting tampilan di UI.
+  final String? tanggalLahir;
+
+  final String? agama;
   final int? tahunMasuk;
+  final String? asalSekolah;
   final String? status;
+  final String? alamat;
+  final String? teleponSiswa;
+  final String? email;
+  final String? namaAyah;
+  final String? teleponAyah;
+  final String? namaIbu;
+  final String? teleponIbu;
+  final String? namaWali;
+  final String? teleponWali;
+  final String? teleponOrtu;
+
+  /// URL foto profil (storage public) atau null bila tidak ada.
+  final String? fotoUrl;
+
   final List<KelasAktif> kelas;
+
+  /// Konteks akademik aktif (tahun ajaran/semester), selaras Laravel.
+  final KonteksAkademik konteks;
+
   final String akunUsername;
   final bool akunWajibGantiPassword;
+
+  /// Nama jurusan unik dari seluruh kelas aktif (urut alfabet).
+  List<String> get jurusanList {
+    final names =
+        kelas
+            .map((k) => k.jurusanNama)
+            .whereType<String>()
+            .where((n) => n.trim().isNotEmpty)
+            .toSet()
+            .toList()
+          ..sort();
+    return names;
+  }
+
+  /// Nama wali kelas unik dari seluruh kelas aktif (urut alfabet).
+  List<String> get waliKelasList {
+    final names =
+        kelas
+            .map((k) => k.waliNama)
+            .whereType<String>()
+            .where((n) => n.trim().isNotEmpty)
+            .toSet()
+            .toList()
+          ..sort();
+    return names;
+  }
+
+  /// True bila salah satu kontak orang tua/wali terisi (selaras Laravel).
+  bool get punyaKontakOrangTua =>
+      _isi(namaAyah) ||
+      _isi(teleponAyah) ||
+      _isi(namaIbu) ||
+      _isi(teleponIbu) ||
+      _isi(namaWali) ||
+      _isi(teleponWali) ||
+      _isi(teleponOrtu);
+
+  static bool _isi(String? v) => v != null && v.trim().isNotEmpty;
 
   factory ProfilSiswa.fromJson(Map<String, dynamic> json) {
     final kelasRaw = json['kelas'];
     final akun = json['akun'];
     return ProfilSiswa(
       id: JsonCast.intOrNull(json['id']) ?? 0,
-      nisn: json['nisn']?.toString(),
-      nis: (json['nis'] ?? '').toString(),
-      nama: (json['nama'] ?? '').toString(),
-      jenisKelamin: json['jenis_kelamin']?.toString(),
+      nisn: _str(json['nisn']),
+      nis: _str(json['nis']) ?? '',
+      nama: _str(json['nama']) ?? '',
+      nik: _str(json['nik']),
+      jenisKelamin: _str(json['jenis_kelamin']),
+      tempatLahir: _str(json['tempat_lahir']),
+      tanggalLahir: _str(json['tanggal_lahir']),
+      agama: _str(json['agama']),
       tahunMasuk: JsonCast.intOrNull(json['tahun_masuk']),
-      status: json['status']?.toString(),
+      asalSekolah: _str(json['asal_sekolah']),
+      status: _str(json['status']),
+      alamat: _str(json['alamat']),
+      teleponSiswa: _str(json['telepon_siswa']),
+      email: _str(json['email']),
+      namaAyah: _str(json['nama_ayah']),
+      teleponAyah: _str(json['telepon_ayah']),
+      namaIbu: _str(json['nama_ibu']),
+      teleponIbu: _str(json['telepon_ibu']),
+      namaWali: _str(json['nama_wali']),
+      teleponWali: _str(json['telepon_wali']),
+      teleponOrtu: _str(json['telepon_ortu']),
+      fotoUrl: _str(json['foto_url']),
       kelas: kelasRaw is List
           ? kelasRaw
                 .whereType<Map>()
                 .map((e) => KelasAktif.fromJson(Map<String, dynamic>.from(e)))
                 .toList()
           : const [],
+      konteks: json['konteks'] is Map
+          ? KonteksAkademik.fromJson(
+              Map<String, dynamic>.from(json['konteks'] as Map),
+            )
+          : const KonteksAkademik(valid: false),
       akunUsername: akun is Map ? (akun['username'] ?? '-').toString() : '-',
       akunWajibGantiPassword:
           akun is Map &&
           (JsonCast.boolOrNull(akun['wajib_ganti_password']) ?? false),
     );
+  }
+
+  /// String aman: null/'' -> null; trim; non-string -> toString.
+  static String? _str(Object? v) {
+    if (v == null) return null;
+    final s = v.toString().trim();
+    return s.isEmpty ? null : s;
   }
 }
 
