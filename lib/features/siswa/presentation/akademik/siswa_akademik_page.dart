@@ -82,6 +82,12 @@ class SiswaAkademikPage extends StatelessWidget {
                   onTap: () => context.push('/siswa/absensi'),
                 ),
                 MenuCard(
+                  icon: Icons.group_rounded,
+                  title: 'Kelas',
+                  subtitle: 'Lihat informasi dan teman sekelas.',
+                  onTap: () => context.push('/siswa/kelas'),
+                ),
+                MenuCard(
                   icon: Icons.grade_rounded,
                   title: 'Nilai',
                   subtitle: 'Nilai akhir rapor final',

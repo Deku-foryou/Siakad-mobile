@@ -40,6 +40,7 @@ void main() {
         'Absensi',
         'Nilai',
         'Rapor',
+        'Kelas',
         'Pengumuman',
       ]) {
         expect(find.text(title), findsOneWidget, reason: title);
@@ -68,6 +69,7 @@ void main() {
         'Absensi',
         'Nilai',
         'Rapor',
+        'Kelas',
         'Pengumuman',
       ]) {
         expect(find.text(title), findsOneWidget, reason: title);
@@ -87,7 +89,14 @@ void main() {
   ) async {
     await pumpAkademik(tester, size: size360x800, textScale: 2.0);
 
-    for (final title in ['Jadwal', 'Absensi', 'Nilai', 'Rapor', 'Pengumuman']) {
+    for (final title in [
+      'Jadwal',
+      'Absensi',
+      'Nilai',
+      'Rapor',
+      'Kelas',
+      'Pengumuman',
+    ]) {
       expect(find.text(title), findsOneWidget, reason: title);
     }
     expect(tester.takeException(), isNull);
@@ -98,7 +107,14 @@ void main() {
   ) async {
     await pumpAkademik(tester, size: const Size(900, 1200), textScale: 1.0);
 
-    for (final title in ['Jadwal', 'Absensi', 'Nilai', 'Rapor', 'Pengumuman']) {
+    for (final title in [
+      'Jadwal',
+      'Absensi',
+      'Nilai',
+      'Rapor',
+      'Kelas',
+      'Pengumuman',
+    ]) {
       expect(find.text(title), findsOneWidget, reason: title);
     }
     expect(tester.takeException(), isNull);
